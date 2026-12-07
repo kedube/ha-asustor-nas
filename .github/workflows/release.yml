@@ -16,8 +16,10 @@ on:
   release:
     types: [published]
 
+# Read-only by default: the verify job installs packages and runs tests, and
+# must not hold a token that can push. Only the publish job can write.
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: release
@@ -46,6 +48,8 @@ jobs:
     name: Publish
     needs: verify
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v7
         with:

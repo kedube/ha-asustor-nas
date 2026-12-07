@@ -3,29 +3,67 @@
     "binary_sensor": {
       "disk_problem": {
         "default": "mdi:harddisk",
-        "state": { "on": "mdi:harddisk-remove" }
+        "state": {
+          "on": "mdi:harddisk-remove"
+        }
       },
       "network_link": {
         "default": "mdi:ethernet",
-        "state": { "off": "mdi:ethernet-off" }
+        "state": {
+          "off": "mdi:ethernet-off"
+        }
       },
       "ups_on_battery": {
         "default": "mdi:power-plug",
-        "state": { "on": "mdi:battery-alert" }
+        "state": {
+          "on": "mdi:battery-alert"
+        }
       },
       "volume_degraded": {
         "default": "mdi:database-check",
-        "state": { "on": "mdi:database-alert" }
+        "state": {
+          "on": "mdi:database-alert"
+        }
       }
     },
     "button": {
-      "shutdown": { "default": "mdi:power" },
-      "wake": { "default": "mdi:power-on" }
+      "shutdown": {
+        "default": "mdi:power"
+      },
+      "sleep": {
+        "default": "mdi:sleep"
+      },
+      "wake": {
+        "default": "mdi:power-on"
+      }
     },
     "sensor": {
-      "cpu_core_usage": { "default": "mdi:chip" },
-      "cpu_usage": { "default": "mdi:cpu-64-bit" },
-      "disk_size": { "default": "mdi:harddisk" },
+      "backup_last_run": {
+        "default": "mdi:history"
+      },
+      "backup_next_run": {
+        "default": "mdi:calendar-clock"
+      },
+      "backup_status": {
+        "default": "mdi:backup-restore",
+        "state": {
+          "failed": "mdi:alert-circle-outline",
+          "warning": "mdi:alert-outline",
+          "running": "mdi:progress-upload"
+        }
+      },
+      "cpu_core_usage": {
+        "default": "mdi:chip"
+      },
+      "cpu_usage": {
+        "default": "mdi:cpu-64-bit"
+      },
+      "disk_life_left": {
+        "default": "mdi:battery-heart-variant"
+      },
+      "disk_size": {
+        "default": "mdi:harddisk"
+      },
       "disk_smart_status": {
         "default": "mdi:heart-pulse",
         "state": {
@@ -36,18 +74,46 @@
       },
       "disk_status": {
         "default": "mdi:harddisk",
-        "state": { "abnormal": "mdi:harddisk-remove" }
+        "state": {
+          "abnormal": "mdi:harddisk-remove"
+        }
       },
-      "fan_speed": { "default": "mdi:fan" },
-      "last_boot": { "default": "mdi:clock-start" },
-      "memory_total": { "default": "mdi:memory" },
-      "memory_usage": { "default": "mdi:memory" },
-      "network_download": { "default": "mdi:download-network" },
-      "network_link_speed": { "default": "mdi:speedometer" },
-      "network_upload": { "default": "mdi:upload-network" },
-      "ups_runtime": { "default": "mdi:timer-sand" },
-      "volume_free": { "default": "mdi:database-outline" },
-      "volume_raid_level": { "default": "mdi:database-cog" },
+      "disk_written": {
+        "default": "mdi:database-arrow-down"
+      },
+      "fan_speed": {
+        "default": "mdi:fan"
+      },
+      "last_boot": {
+        "default": "mdi:clock-start"
+      },
+      "memory_total": {
+        "default": "mdi:memory"
+      },
+      "memory_usage": {
+        "default": "mdi:memory"
+      },
+      "network_download": {
+        "default": "mdi:download-network"
+      },
+      "network_link_speed": {
+        "default": "mdi:speedometer"
+      },
+      "network_upload": {
+        "default": "mdi:upload-network"
+      },
+      "ups_runtime": {
+        "default": "mdi:timer-sand"
+      },
+      "volume_file_system": {
+        "default": "mdi:file-tree"
+      },
+      "volume_free": {
+        "default": "mdi:database-outline"
+      },
+      "volume_raid_level": {
+        "default": "mdi:database-cog"
+      },
       "volume_status": {
         "default": "mdi:database-check",
         "state": {
@@ -56,9 +122,31 @@
           "inactive": "mdi:database-off"
         }
       },
-      "volume_total": { "default": "mdi:database" },
-      "volume_used": { "default": "mdi:database" },
-      "volume_used_percent": { "default": "mdi:chart-donut" }
+      "volume_sync_progress": {
+        "default": "mdi:sync"
+      },
+      "volume_total": {
+        "default": "mdi:database"
+      },
+      "volume_used": {
+        "default": "mdi:database"
+      },
+      "volume_used_percent": {
+        "default": "mdi:chart-donut"
+      }
+    },
+    "switch": {
+      "app": {
+        "default": "mdi:application",
+        "state": {
+          "off": "mdi:application-outline"
+        }
+      }
+    },
+    "update": {
+      "app_update": {
+        "default": "mdi:package-up"
+      }
     }
   }
 }

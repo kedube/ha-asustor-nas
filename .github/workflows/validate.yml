@@ -26,6 +26,3 @@ jobs:
       - uses: hacs/action@main
         with:
           category: integration
-          # Brand images go to home-assistant/brands once the integration is
-          # stable; until then HACS would fail on the missing icon.
-          ignore: brands

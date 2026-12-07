@@ -8,7 +8,7 @@ from unittest.mock import patch
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
-import release_version as rv  # noqa: E402
+import release_version as rv
 
 
 @pytest.mark.parametrize(

@@ -23,6 +23,19 @@ class AsustorTwoFactorRequiredError(AsustorAuthenticationError):
     """The account has 2-step verification enabled and needs a one-time code."""
 
 
+class AsustorTwoFactorInvalidError(AsustorAuthenticationError):
+    """The one-time code for 2-step verification was wrong or expired."""
+
+
+class AsustorBusyError(AsustorError):
+    """The NAS is in the middle of something that must not be interrupted."""
+
+    def __init__(self, message: str, task: str | None = None) -> None:
+        """Keep what the NAS said it is busy with."""
+        super().__init__(message)
+        self.task = task
+
+
 class AsustorPermissionError(AsustorError):
     """The account is valid but is not allowed to do what was asked."""
 

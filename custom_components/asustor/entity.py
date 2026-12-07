@@ -2,16 +2,26 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable, Iterable, Mapping
+from collections.abc import Awaitable, Callable, Iterable, Mapping
 from typing import Any, override
 
-from homeassistant.core import callback
+from homeassistant.core import HomeAssistant, callback
+from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity import Entity, EntityDescription
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
-from .aioasustor import Disk, NasData
+from .aioasustor import (
+    App,
+    AsustorAdmClient,
+    AsustorBusyError,
+    AsustorError,
+    BackupJob,
+    Disk,
+    NasData,
+)
 from .const import DOMAIN
 from .coordinator import AsustorConfigEntry, AsustorCoordinator
 
@@ -31,6 +41,16 @@ def disks(data: NasData) -> Mapping[str, Disk]:
 def interfaces(data: NasData) -> Mapping[str, Any]:
     """Network ports by key (MAC address without colons)."""
     return data.interfaces
+
+
+def apps(data: NasData) -> Mapping[str, App]:
+    """Installed App Central apps by package name."""
+    return data.apps
+
+
+def backups(data: NasData) -> Mapping[str, BackupJob]:
+    """Backup jobs by kind and name."""
+    return data.backups
 
 
 def fans(data: NasData) -> Mapping[str, int]:
@@ -123,8 +143,41 @@ class AsustorDiskEntity(AsustorItemEntity[Disk]):
             model=disk.model,
             name=f"{coordinator.config_entry.title} {disk.bay}",
             serial_number=disk.serial,
-            via_device=(DOMAIN, coordinator.serial),
+            sw_version=disk.firmware,
         )
+        if coordinator.device_id is not None:
+            self._attr_device_info["via_device_id"] = coordinator.device_id
+
+
+@callback
+def async_sync_disk_devices(
+    hass: HomeAssistant, coordinator: AsustorCoordinator
+) -> None:
+    """Keep each drive's device in step with the drive now in its bay.
+
+    Entities only describe their device when they are added, so a drive
+    swapped into the same bay would otherwise keep the old model and serial.
+    """
+    registry = dr.async_get(hass)
+    entry_id = coordinator.config_entry.entry_id
+    for key, disk in coordinator.data.disks.items():
+        device = registry.async_get_device_by_identifier(
+            (DOMAIN, disk_device_id(coordinator.serial, key)), entry_id
+        )
+        if device is None:
+            continue
+        maker = drive_maker(disk.model)
+        current = (device.model, device.serial_number, device.manufacturer)
+        if current != (disk.model, disk.serial, maker) or (
+            disk.firmware is not None and device.sw_version != disk.firmware
+        ):
+            registry.async_update_device(
+                device.id,
+                model=disk.model,
+                serial_number=disk.serial,
+                manufacturer=maker,
+                sw_version=disk.firmware or device.sw_version,
+            )
 
 
 @callback
@@ -140,9 +193,10 @@ def async_add_for_each[T](
 
     @callback
     def _add_new() -> None:
-        if coordinator.data is None:
+        data: NasData | None = coordinator.data  # None until the first refresh
+        if data is None:
             return
-        new = [key for key in collection(coordinator.data) if key not in known]
+        new = [key for key in collection(data) if key not in known]
         if not new:
             return
         known.update(new)
@@ -150,6 +204,33 @@ def async_add_for_each[T](
 
     _add_new()
     entry.async_on_unload(coordinator.async_add_listener(_add_new))
+
+
+def adm_client(coordinator: AsustorCoordinator) -> AsustorAdmClient:
+    """The ADM client, which every action needs."""
+    if coordinator.adm is None:  # pragma: no cover - ADM is always set up
+        raise HomeAssistantError(
+            translation_domain=DOMAIN, translation_key="adm_required"
+        )
+    return coordinator.adm
+
+
+async def async_run_action(action: Awaitable[None]) -> None:
+    """Run an action on the NAS and explain failures to the user."""
+    try:
+        await action
+    except AsustorBusyError as err:
+        raise HomeAssistantError(
+            translation_domain=DOMAIN,
+            translation_key="nas_busy",
+            translation_placeholders={"task": err.task or ""},
+        ) from err
+    except AsustorError as err:
+        raise HomeAssistantError(
+            translation_domain=DOMAIN,
+            translation_key="action_failed",
+            translation_placeholders={"error": str(err)},
+        ) from err
 
 
 DRIVE_MAKERS = {

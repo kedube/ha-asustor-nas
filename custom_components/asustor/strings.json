@@ -1,0 +1,377 @@
+{
+  "config": {
+    "flow_title": "{name}",
+    "step": {
+      "user": {
+        "description": "Connect to the NAS's ADM web interface with an account in the administrators group.",
+        "data": {
+          "host": "Host",
+          "port": "Port",
+          "ssl": "Use HTTPS",
+          "verify_ssl": "Verify the TLS certificate",
+          "username": "Username",
+          "password": "Password"
+        },
+        "data_description": {
+          "host": "The host name or IP address of the NAS.",
+          "port": "The port of ADM's web interface: 8001 for HTTPS or 8000 for HTTP unless you changed it.",
+          "ssl": "Connect over HTTPS. Turn this off only if ADM serves plain HTTP.",
+          "verify_ssl": "ADM uses a self-signed certificate unless you installed one, so this is off by default.",
+          "username": "An ADM account in the administrators group.",
+          "password": "The account's password."
+        }
+      },
+      "two_factor": {
+        "title": "2-step verification",
+        "description": "This account uses 2-step verification. Enter the current code from your authenticator app. Home Assistant keeps ADM's sign-in token, so it does not need a code again.",
+        "data": {
+          "otp": "Verification code"
+        },
+        "data_description": {
+          "otp": "The 6-digit code from your authenticator app."
+        }
+      },
+      "zeroconf_confirm": {
+        "description": "Home Assistant found {name} at {host}. Sign in with an account in ADM's administrators group to set it up.",
+        "data": {
+          "username": "Username",
+          "password": "Password"
+        },
+        "data_description": {
+          "username": "An ADM account in the administrators group.",
+          "password": "The account's password."
+        }
+      },
+      "reauth_confirm": {
+        "title": "Sign in to {name} again",
+        "description": "ADM no longer accepts the saved sign-in for {name}. Enter the account's password again.",
+        "data": {
+          "username": "Username",
+          "password": "Password"
+        },
+        "data_description": {
+          "username": "An ADM account in the administrators group.",
+          "password": "The account's password."
+        }
+      },
+      "reconfigure": {
+        "description": "Change how Home Assistant connects to the NAS.",
+        "data": {
+          "host": "Host",
+          "port": "Port",
+          "ssl": "Use HTTPS",
+          "verify_ssl": "Verify the TLS certificate"
+        },
+        "data_description": {
+          "host": "The host name or IP address of the NAS.",
+          "port": "The port of ADM's web interface: 8001 for HTTPS or 8000 for HTTP unless you changed it.",
+          "ssl": "Connect over HTTPS. Turn this off only if ADM serves plain HTTP.",
+          "verify_ssl": "ADM uses a self-signed certificate unless you installed one, so this is off by default."
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Failed to connect. Check the host, port and HTTPS setting. After several failed sign-ins, ADM Defender may block this address for a while.",
+      "invalid_auth": "Invalid username or password.",
+      "invalid_code": "ADM did not accept the verification code. Codes change every 30 seconds; try the current one.",
+      "not_admin": "The account is not in ADM's administrators group.",
+      "invalid_response": "The device answered, but not like an ASUSTOR NAS running ADM.",
+      "unknown": "Unexpected error"
+    },
+    "abort": {
+      "already_configured": "Device is already configured",
+      "already_in_progress": "Configuration flow is already in progress",
+      "reauth_successful": "Re-authentication was successful",
+      "reconfigure_successful": "Re-configuration was successful",
+      "wrong_device": "This address belongs to a different NAS than the one set up here.",
+      "not_asustor": "The discovered device did not identify itself as an ASUSTOR NAS."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "SNMP",
+        "description": "Optionally read the NAS over SNMP as well. If the ADM web interface stops answering, sensors keep updating from SNMP. Turn on SNMP in ADM under Services first.",
+        "data": {
+          "snmp_enabled": "Also read the NAS over SNMP",
+          "snmp_version": "SNMP version",
+          "snmp_port": "SNMP port"
+        },
+        "data_description": {
+          "snmp_enabled": "Leave this off unless you have turned on SNMP in ADM.",
+          "snmp_version": "The version set up in ADM. SNMPv3 is the secure choice.",
+          "snmp_port": "The UDP port of the SNMP agent, 161 by default."
+        }
+      },
+      "snmp_community": {
+        "title": "SNMPv1 and v2c",
+        "data": {
+          "snmp_community": "Community"
+        },
+        "data_description": {
+          "snmp_community": "The read-only community set in ADM."
+        }
+      },
+      "snmp_v3": {
+        "title": "SNMPv3",
+        "data": {
+          "snmp_username": "Username",
+          "snmp_auth_protocol": "Authentication protocol",
+          "snmp_auth_key": "Authentication password",
+          "snmp_priv_protocol": "Privacy protocol",
+          "snmp_priv_key": "Privacy password"
+        },
+        "data_description": {
+          "snmp_username": "The SNMPv3 user set in ADM.",
+          "snmp_auth_protocol": "How requests are signed.",
+          "snmp_auth_key": "The SNMPv3 password set in ADM.",
+          "snmp_priv_protocol": "How requests are encrypted.",
+          "snmp_priv_key": "The privacy password; often the same as the authentication password."
+        }
+      }
+    },
+    "error": {
+      "snmp_cannot_connect": "The NAS did not answer over SNMP. Check that SNMP is on in ADM and that the version and credentials match.",
+      "snmp_no_serial": "The device answered over SNMP but did not report an ASUSTOR serial number.",
+      "snmp_wrong_device": "A different NAS answered over SNMP at this address."
+    }
+  },
+  "selector": {
+    "snmp_version": {
+      "options": {
+        "v1": "SNMPv1",
+        "v2c": "SNMPv2c",
+        "v3": "SNMPv3"
+      }
+    },
+    "snmp_auth_protocol": {
+      "options": {
+        "none": "None",
+        "md5": "MD5",
+        "sha": "SHA",
+        "sha256": "SHA-256"
+      }
+    },
+    "snmp_priv_protocol": {
+      "options": {
+        "none": "None",
+        "des": "DES",
+        "aes": "AES"
+      }
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "disk_problem": {
+        "name": "Drive problem"
+      },
+      "network_link": {
+        "name": "{port} link"
+      },
+      "ups_on_battery": {
+        "name": "UPS on battery"
+      },
+      "volume_degraded": {
+        "name": "{volume} problem"
+      }
+    },
+    "button": {
+      "shutdown": {
+        "name": "Shut down"
+      },
+      "sleep": {
+        "name": "Sleep"
+      },
+      "wake": {
+        "name": "Wake"
+      }
+    },
+    "sensor": {
+      "backup_last_run": {
+        "name": "Backup {job} last run"
+      },
+      "backup_next_run": {
+        "name": "Backup {job} next run"
+      },
+      "backup_status": {
+        "name": "Backup {job}",
+        "state": {
+          "finished": "Finished",
+          "warning": "Finished with warnings",
+          "failed": "Failed",
+          "running": "Running",
+          "aborted": "Aborted",
+          "never_run": "Never run"
+        }
+      },
+      "cpu_core_usage": {
+        "name": "CPU core {core} usage"
+      },
+      "cpu_temperature": {
+        "name": "CPU temperature"
+      },
+      "cpu_usage": {
+        "name": "CPU usage"
+      },
+      "disk_life_left": {
+        "name": "Life remaining"
+      },
+      "disk_size": {
+        "name": "Capacity"
+      },
+      "disk_smart_status": {
+        "name": "S.M.A.R.T. status",
+        "state": {
+          "healthy": "Healthy",
+          "normal": "Normal",
+          "risky": "Risky",
+          "dangerous": "Dangerous",
+          "bad": "Bad"
+        }
+      },
+      "disk_status": {
+        "name": "Status",
+        "state": {
+          "good": "Good",
+          "normal": "Normal",
+          "idle": "Idle",
+          "sync": "In sync",
+          "spare": "Spare",
+          "waiting": "Waiting",
+          "rebuilding": "Rebuilding",
+          "fsiniting": "Creating file system",
+          "inactive": "Inactive",
+          "abnormal": "Abnormal",
+          "faulty": "Faulty",
+          "faulty_spare": "Faulty spare",
+          "faulty_spare_rebuilding": "Faulty spare, rebuilding",
+          "removed": "Removed"
+        }
+      },
+      "disk_temperature": {
+        "name": "Temperature"
+      },
+      "disk_written": {
+        "name": "Data written"
+      },
+      "fan_speed": {
+        "name": "Fan {fan} speed"
+      },
+      "lan_chip_temperature": {
+        "name": "Network chip temperature"
+      },
+      "last_boot": {
+        "name": "Last boot"
+      },
+      "memory_total": {
+        "name": "Installed memory"
+      },
+      "memory_usage": {
+        "name": "Memory usage"
+      },
+      "network_download": {
+        "name": "{port} download"
+      },
+      "network_link_speed": {
+        "name": "{port} link speed"
+      },
+      "network_upload": {
+        "name": "{port} upload"
+      },
+      "system_temperature": {
+        "name": "System temperature"
+      },
+      "ups_battery": {
+        "name": "UPS battery"
+      },
+      "ups_runtime": {
+        "name": "UPS runtime"
+      },
+      "volume_file_system": {
+        "name": "{volume} file system"
+      },
+      "volume_free": {
+        "name": "{volume} free space"
+      },
+      "volume_raid_level": {
+        "name": "{volume} RAID level"
+      },
+      "volume_status": {
+        "name": "{volume} status",
+        "state": {
+          "healthy": "Healthy",
+          "clean": "Clean",
+          "active": "Active",
+          "checking": "Checking",
+          "resyncing": "Resyncing",
+          "rebuilding": "Rebuilding",
+          "recovering": "Recovering",
+          "reshaping": "Reshaping",
+          "appending": "Adding drives",
+          "migrating": "Migrating",
+          "fsexpanding": "Expanding file system",
+          "fsiniting": "Creating file system",
+          "creating": "Creating",
+          "degraded": "Degraded",
+          "failed": "Failed",
+          "inactive": "Inactive",
+          "locked": "Locked",
+          "protected": "Protected",
+          "removed": "Removed",
+          "corrupted": "Corrupted"
+        }
+      },
+      "volume_sync_progress": {
+        "name": "{volume} sync progress"
+      },
+      "volume_total": {
+        "name": "{volume} capacity"
+      },
+      "volume_used": {
+        "name": "{volume} used space"
+      },
+      "volume_used_percent": {
+        "name": "{volume} usage"
+      }
+    },
+    "switch": {
+      "app": {
+        "name": "{app}"
+      }
+    },
+    "update": {
+      "app_update": {
+        "name": "{app} update"
+      },
+      "firmware": {
+        "name": "ADM"
+      }
+    }
+  },
+  "exceptions": {
+    "action_failed": {
+      "message": "The NAS could not do that: {error}"
+    },
+    "adm_required": {
+      "message": "This needs the ADM web interface, which is not set up."
+    },
+    "invalid_auth": {
+      "message": "ADM no longer accepts the saved sign-in."
+    },
+    "nas_busy": {
+      "message": "The NAS is busy ({task}) and must not be interrupted. Try again when it finishes."
+    },
+    "update_failed": {
+      "message": "Reading the NAS failed: {error}"
+    },
+    "wrong_device": {
+      "message": "Expected NAS {expected} at this address, but found {found}."
+    }
+  },
+  "issues": {
+    "wrong_device": {
+      "title": "{title} answers as a different NAS",
+      "description": "The address of {title} now belongs to the NAS with serial number {found}, not {expected}. Change the address with the integration's reconfigure option, or delete and add the NAS again."
+    }
+  }
+}

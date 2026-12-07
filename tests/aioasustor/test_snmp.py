@@ -9,6 +9,7 @@ from pysnmp.proto import rfc1902, rfc1905
 import pytest
 
 from custom_components.asustor.aioasustor import snmp
+from custom_components.asustor.aioasustor.convert import slugify_key
 from custom_components.asustor.aioasustor.exceptions import AsustorSnmpError
 from custom_components.asustor.aioasustor.snmp import (
     AsustorSnmpClient,
@@ -19,7 +20,6 @@ from custom_components.asustor.aioasustor.snmp import (
     SnmpVersion,
     parse_disks,
     parse_snapshot,
-    slugify_key,
 )
 
 NOW = datetime(2026, 12, 6, 12, 0, tzinfo=UTC)
@@ -113,7 +113,7 @@ def test_parse_full_snapshot() -> None:
     assert disk.temperature == 41
     assert disk.size_gb == 2000
 
-    volume = data.volumes["volume1"]
+    volume = data.volumes["volume_1"]
     assert volume.raid_level == "Raid5"
     assert volume.used_gb == 3000
     assert volume.used_percent == pytest.approx(33.3)
@@ -361,3 +361,109 @@ def test_auth_data(credentials: SnmpCredentials, kind: str) -> None:
 def test_create_engine() -> None:
     engine = snmp.create_snmp_engine()
     assert type(engine).__name__ == "SnmpEngine"
+
+
+# --- Regression tests from the code review --------------------------------
+
+
+async def test_pysnmp_exceptions_become_snmp_errors() -> None:
+    """H1: pysnmp raises its own exceptions (bad SNMPv3 settings, bad packets)."""
+    from pysnmp.error import PySnmpError
+
+    client = AsustorSnmpClient("192.0.2.1", SnmpCredentials(), MagicMock())
+    with (
+        patch("pysnmp.hlapi.v3arch.asyncio.UdpTransportTarget.create", AsyncMock()),
+        patch(
+            "pysnmp.hlapi.v3arch.asyncio.get_cmd",
+            AsyncMock(side_effect=PySnmpError("authKey required")),
+        ),
+        pytest.raises(AsustorSnmpError),
+    ):
+        await client.async_get((snmp.OID_SERIAL,))
+    with (
+        patch("pysnmp.hlapi.v3arch.asyncio.UdpTransportTarget.create", AsyncMock()),
+        patch(
+            "pysnmp.hlapi.v3arch.asyncio.bulk_walk_cmd",
+            MagicMock(side_effect=PySnmpError("boom")),
+        ),
+        pytest.raises(AsustorSnmpError),
+    ):
+        await client.async_walk(snmp.TABLE_CPU)
+
+
+def test_volume_keys_match_adm_naming() -> None:
+    """H2: SNMP's 'Volume1' and ADM's vid 1 must give the same key."""
+    volumes = snmp.parse_volumes({(2, 1): b"Volume1", (2, 2): b"Volume 2"})
+    assert list(volumes) == ["volume_1", "volume_2"]
+
+
+async def test_snmpv1_missing_object_does_not_fail_the_batch() -> None:
+    """M2: SNMPv1 answers a missing OID with noSuchName for the whole request."""
+    client = AsustorSnmpClient(
+        "192.0.2.1", SnmpCredentials(version=SnmpVersion.V1), MagicMock()
+    )
+    oids = (snmp.OID_SERIAL, snmp.OID_HR_UPTIME, snmp.OID_MODEL)
+    get = AsyncMock(
+        side_effect=[
+            (None, 2, 2, []),  # noSuchName, second OID (1-based index)
+            (
+                None,
+                0,
+                0,
+                [
+                    _bind(snmp.OID_SERIAL, rfc1902.OctetString(b"AS1")),
+                    _bind(snmp.OID_MODEL, rfc1902.OctetString(b"FS6806X")),
+                ],
+            ),
+        ]
+    )
+    with (
+        patch("pysnmp.hlapi.v3arch.asyncio.UdpTransportTarget.create", AsyncMock()),
+        patch("pysnmp.hlapi.v3arch.asyncio.get_cmd", get),
+    ):
+        result = await client.async_get(oids)
+    assert result == {
+        snmp.OID_SERIAL: b"AS1",
+        snmp.OID_HR_UPTIME: None,
+        snmp.OID_MODEL: b"FS6806X",
+    }
+
+
+def test_unknown_link_state_is_none() -> None:
+    """M4: no ifOperStatus must read as unknown, not as 'disconnected'."""
+    ports = snmp.parse_interfaces(
+        {(2, 2): b"eth0", (3, 2): 6, (6, 2): MAC}, {(1, 2): b"eth0"}
+    )
+    assert ports["021132aabbcc"].link_up is None
+
+
+def test_interfaces_carry_the_sample_time() -> None:
+    """M3: the parser stamps each port with when its counters were read."""
+    snapshot = _snapshot()
+    snapshot.sampled_at = 1234.5
+    data = parse_snapshot(snapshot, now=NOW)
+    assert data.interfaces["021132aabbcc"].sampled_at == 1234.5
+
+
+def test_pysnmp_is_imported_with_the_module() -> None:
+    """M6: pysnmp must load when the module is imported (in HA's executor),
+    not lazily on the first request inside the event loop."""
+    import subprocess
+    import sys
+
+    code = (
+        "import sys; import custom_components.asustor.aioasustor.snmp; "
+        "print('pysnmp.hlapi.v3arch.asyncio' in sys.modules)"
+    )
+    out = subprocess.run(
+        [sys.executable, "-c", code], capture_output=True, text=True, check=True
+    ).stdout.strip()
+    assert out == "True"
+
+
+def test_sensor_fault_value_is_dropped() -> None:
+    """ADM marks a broken sensor with -2147483648; never show that as °C."""
+    data = parse_snapshot(
+        _snapshot(scalars={snmp.OID_SYSTEM_TEMPERATURE: -2147483648}), now=NOW
+    )
+    assert data.resources.system_temperature is None

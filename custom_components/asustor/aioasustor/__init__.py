@@ -5,20 +5,26 @@ published on PyPI as its own library once the API is stable, which Home
 Assistant core requires.
 """
 
-from .discovery import SERVICE_TYPE, DiscoveryInfo, parse_txt_records
+from .adm import AsustorAdmClient, LoginInfo
+from .discovery import SERVICE_TYPE, DiscoveryInfo, normalize_mac, parse_txt_records
 from .exceptions import (
     AsustorAuthenticationError,
+    AsustorBusyError,
     AsustorConnectionError,
     AsustorError,
     AsustorPermissionError,
     AsustorResponseError,
     AsustorSnmpError,
     AsustorTimeoutError,
+    AsustorTwoFactorInvalidError,
     AsustorTwoFactorRequiredError,
 )
 from .models import (
+    App,
+    BackupJob,
     DataSource,
     Disk,
+    Firmware,
     NasData,
     NetworkInterface,
     Resources,
@@ -40,7 +46,10 @@ from .wol import async_send_magic_packet
 
 __all__ = [
     "SERVICE_TYPE",
+    "App",
+    "AsustorAdmClient",
     "AsustorAuthenticationError",
+    "AsustorBusyError",
     "AsustorConnectionError",
     "AsustorError",
     "AsustorNas",
@@ -49,10 +58,14 @@ __all__ = [
     "AsustorSnmpClient",
     "AsustorSnmpError",
     "AsustorTimeoutError",
+    "AsustorTwoFactorInvalidError",
     "AsustorTwoFactorRequiredError",
+    "BackupJob",
     "DataSource",
     "DiscoveryInfo",
     "Disk",
+    "Firmware",
+    "LoginInfo",
     "NasData",
     "NetworkInterface",
     "Resources",
@@ -66,5 +79,6 @@ __all__ = [
     "Volume",
     "async_send_magic_packet",
     "create_snmp_engine",
+    "normalize_mac",
     "parse_txt_records",
 ]

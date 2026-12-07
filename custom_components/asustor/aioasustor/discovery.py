@@ -106,7 +106,7 @@ def _json(value: Any) -> Any:
     return None
 
 
-def parse_txt_records(properties: Mapping[str, Any]) -> DiscoveryInfo:
+def parse_txt_records(properties: Mapping[Any, Any]) -> DiscoveryInfo:
     """Turn the TXT records of ``_ASUSTOR_ADM._tcp`` into a DiscoveryInfo."""
     props = {
         (key.decode() if isinstance(key, bytes) else str(key)).lower(): value

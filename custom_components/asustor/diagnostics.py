@@ -5,11 +5,12 @@ from __future__ import annotations
 from dataclasses import asdict
 from typing import Any
 
-from homeassistant.components.diagnostics import async_redact_data
+from homeassistant.components.diagnostics import REDACTED, async_redact_data
 from homeassistant.const import CONF_HOST, CONF_PASSWORD, CONF_USERNAME
 from homeassistant.core import HomeAssistant
 
 from .const import (
+    CONF_PASSPORT,
     CONF_SERIAL,
     CONF_SNMP_AUTH_KEY,
     CONF_SNMP_COMMUNITY,
@@ -22,6 +23,7 @@ TO_REDACT = {
     CONF_HOST,
     CONF_PASSWORD,
     CONF_USERNAME,
+    CONF_PASSPORT,
     CONF_SERIAL,
     CONF_SNMP_AUTH_KEY,
     CONF_SNMP_COMMUNITY,
@@ -43,6 +45,16 @@ async def async_get_config_entry_diagnostics(
     coordinator = entry.runtime_data
     data = coordinator.data
     nas = coordinator.nas
+    host = str(entry.data.get(CONF_HOST, ""))
+
+    readings = _plain(asdict(data))
+    # Network ports are keyed by MAC address; replace the keys and the "key"
+    # field, which redaction by field name cannot reach.
+    readings["interfaces"] = {
+        f"port_{number}": {**port, "key": REDACTED}
+        for number, port in enumerate(readings["interfaces"].values(), start=1)
+    }
+
     return {
         "entry": async_redact_data(
             {"data": dict(entry.data), "options": dict(entry.options)}, TO_REDACT
@@ -51,12 +63,18 @@ async def async_get_config_entry_diagnostics(
             "adm_configured": nas.adm is not None,
             "snmp_configured": nas.snmp is not None,
             "last_errors": {
-                str(source): repr(error) for source, error in nas.last_errors.items()
+                str(source): _scrub(repr(error), host)
+                for source, error in nas.last_errors.items()
             },
             "used_for": {key: str(value) for key, value in data.sources.items()},
         },
-        "data": async_redact_data(_plain(asdict(data)), TO_REDACT),
+        "data": async_redact_data(readings, TO_REDACT),
     }
+
+
+def _scrub(text: str, host: str) -> str:
+    """Remove the NAS address from free text such as error messages."""
+    return text.replace(host, REDACTED) if host else text
 
 
 def _plain(value: Any) -> Any:

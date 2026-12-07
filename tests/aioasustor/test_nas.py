@@ -1,5 +1,6 @@
 """Tests for merging ADM and SNMP readings."""
 
+from datetime import UTC, datetime, timedelta
 import logging
 from unittest.mock import AsyncMock, patch
 
@@ -20,7 +21,11 @@ from custom_components.asustor.aioasustor.models import (
     Ups,
     Volume,
 )
-from custom_components.asustor.aioasustor.nas import AsustorNas, merge_sources
+from custom_components.asustor.aioasustor.nas import (
+    AsustorNas,
+    merge_sources,
+    same_boot,
+)
 
 
 def _adm() -> SourceData:
@@ -176,3 +181,85 @@ async def test_rates_from_counters() -> None:
         snmp.async_fetch.return_value = reading(20, 20)
         fourth = await nas.async_update()
         assert fourth.interfaces["aa"].rx_rate is None
+
+
+# --- Regression tests from the code review --------------------------------
+
+
+async def test_unexpected_error_in_one_source_keeps_the_other() -> None:
+    """H1: a non-library exception from SNMP must not throw away ADM data."""
+    adm = AsyncMock()
+    adm.async_fetch.return_value = _adm()
+    snmp = AsyncMock()
+    snmp.async_fetch.side_effect = RuntimeError("pysnmp blew up")
+    data = await AsustorNas(adm=adm, snmp=snmp).async_update()
+    assert data.sources["system"] is DataSource.ADM
+
+
+async def test_fallback_does_not_invent_new_items() -> None:
+    """H2: when SNMP stands in for ADM, it must not add items ADM never had.
+
+    Otherwise every switch between sources creates new entities and devices
+    for keys the other source spells differently.
+    """
+    adm = AsyncMock()
+    adm_reading = _adm()
+    adm_reading.volumes = {"volume_1": Volume(key="volume_1", name="Volume 1")}
+    adm.async_fetch.return_value = adm_reading
+    snmp = AsyncMock()
+    snmp_reading = _snmp()
+    snmp_reading.volumes = {
+        "volume_1": Volume(key="volume_1", name="Volume1"),
+        "odd": Volume(key="odd", name="odd"),
+    }
+    snmp_reading.disks = {"different": Disk(key="different", bay="Different")}
+    snmp.async_fetch.return_value = snmp_reading
+    nas = AsustorNas(adm=adm, snmp=snmp)
+
+    first = await nas.async_update()
+    assert list(first.volumes) == ["volume_1"]
+    assert list(first.disks) == ["bay1"]
+
+    adm.async_fetch.side_effect = AsustorConnectionError("down")
+    second = await nas.async_update()
+    assert second.sources["volumes"] is DataSource.SNMP
+    assert list(second.volumes) == ["volume_1"]
+    assert second.disks == {}
+
+
+async def test_rates_use_the_sample_time() -> None:
+    """M3: throughput must be measured between samples, not between merges."""
+    snmp = AsyncMock()
+    nas = AsustorNas(snmp=snmp)
+
+    def reading(rx: int, sampled_at: float) -> SourceData:
+        data = _snmp()
+        data.interfaces = {
+            "aa": NetworkInterface(
+                key="aa", name="eth0", rx_bytes=rx, tx_bytes=0, sampled_at=sampled_at
+            )
+        }
+        return data
+
+    # The merge happens 1 s after the first sample and 4 s after the second
+    # (a slow SNMP walk); the samples themselves are 10 s apart.
+    clock = iter([101.0, 114.0])
+    with patch(
+        "custom_components.asustor.aioasustor.nas.monotonic",
+        side_effect=lambda: next(clock),
+    ):
+        snmp.async_fetch.return_value = reading(0, 100.0)
+        await nas.async_update()
+        snmp.async_fetch.return_value = reading(10_000, 110.0)
+        data = await nas.async_update()
+    assert data.interfaces["aa"].rx_rate == 1000.0
+
+
+def test_same_boot_ignores_uptime_counter_wrap() -> None:
+    """M7: SNMP uptime wraps every 2^32 hundredths of a second (~497 days)."""
+    boot = datetime(2025, 1, 1, tzinfo=UTC)
+    wrap = timedelta(seconds=2**32 / 100)
+    assert same_boot(boot, boot + timedelta(seconds=5))
+    assert same_boot(boot, boot + wrap)
+    assert same_boot(boot, boot + 2 * wrap + timedelta(seconds=3))
+    assert not same_boot(boot, boot + timedelta(days=3))

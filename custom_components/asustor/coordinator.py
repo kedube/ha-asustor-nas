@@ -5,19 +5,24 @@ from __future__ import annotations
 import logging
 from typing import override
 
+from yarl import URL
+
 from homeassistant.config_entries import ConfigEntry
+from homeassistant.const import CONF_HOST, CONF_PORT, CONF_SSL
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ConfigEntryAuthFailed
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
 from .aioasustor import (
+    AsustorAdmClient,
     AsustorAuthenticationError,
     AsustorError,
     AsustorNas,
     NasData,
 )
-from .const import BOOT_TIME_TOLERANCE, DOMAIN, UPDATE_INTERVAL
+from .aioasustor.nas import same_boot
+from .const import BOOT_TIME_TOLERANCE, DEFAULT_HTTPS_PORT, DOMAIN, UPDATE_INTERVAL
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -30,9 +35,13 @@ class AsustorCoordinator(DataUpdateCoordinator[NasData]):
     config_entry: AsustorConfigEntry
 
     def __init__(
-        self, hass: HomeAssistant, entry: AsustorConfigEntry, nas: AsustorNas
+        self,
+        hass: HomeAssistant,
+        entry: AsustorConfigEntry,
+        nas: AsustorNas,
+        adm: AsustorAdmClient | None = None,
     ) -> None:
-        """Set up polling for one NAS."""
+        """Set up polling for one NAS; ``adm`` is also used for actions."""
         super().__init__(
             hass,
             _LOGGER,
@@ -41,12 +50,22 @@ class AsustorCoordinator(DataUpdateCoordinator[NasData]):
             update_interval=UPDATE_INTERVAL,
         )
         self.nas = nas
+        self.adm = adm
+        # Device registry id of the NAS, set once its device is registered.
+        self.device_id: str | None = None
+
+    @property
+    def configuration_url(self) -> str:
+        """Address of ADM's web interface."""
+        data = self.config_entry.data
+        scheme = "https" if data.get(CONF_SSL, True) else "http"
+        port = int(data.get(CONF_PORT, DEFAULT_HTTPS_PORT))
+        return str(URL.build(scheme=scheme, host=data[CONF_HOST], port=port))
 
     @property
     def serial(self) -> str:
         """Serial number of the NAS; the config entry's unique ID."""
-        assert self.config_entry.unique_id is not None
-        return self.config_entry.unique_id
+        return self.config_entry.unique_id or ""
 
     @override
     async def _async_update_data(self) -> NasData:
@@ -97,13 +116,14 @@ class AsustorCoordinator(DataUpdateCoordinator[NasData]):
 
     def _steady_boot_time(self, data: NasData) -> None:
         """Keep the last boot time unless it really moved (a reboot)."""
-        if self.data is None:
+        last: NasData | None = self.data  # None before the first refresh
+        if last is None:
             return
-        previous = self.data.system.boot_time
+        previous = last.system.boot_time
         current = data.system.boot_time
         if (
             previous is not None
             and current is not None
-            and abs(current - previous) < BOOT_TIME_TOLERANCE
+            and same_boot(previous, current, BOOT_TIME_TOLERANCE)
         ):
             data.system.boot_time = previous

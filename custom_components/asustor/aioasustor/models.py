@@ -32,6 +32,9 @@ class SystemInfo:
     boot_time: datetime | None = None
     update_available: bool | None = None
     latest_adm_version: str | None = None
+    mac: str | None = None
+    can_suspend: bool | None = None
+    can_wake_on_lan: bool | None = None
 
 
 @dataclass(slots=True)
@@ -42,6 +45,7 @@ class Resources:
     cpu_core_usage: list[float] = field(default_factory=list)
     cpu_temperature: float | None = None
     system_temperature: float | None = None
+    lan_chip_temperature: float | None = None
     memory_total_mb: int | None = None
     memory_free_mb: int | None = None
     fans: dict[str, int] = field(default_factory=dict)
@@ -55,6 +59,30 @@ class Resources:
         return round(used / self.memory_total_mb * 100, 1)
 
 
+# Drive states (SNMP and ADM words, normalised) that mean trouble.
+BAD_DISK_STATES = {
+    "abnormal",
+    "faulty",
+    "faulty_spare",
+    "faulty_spare_rebuilding",
+    "removed",
+}
+# Volume states that need attention.
+BAD_VOLUME_STATES = {"degraded", "failed", "inactive", "corrupted", "removed"}
+# S.M.A.R.T. verdicts, as ADM words them. While S.M.A.R.T. scans a drive,
+# ADM reports the scan's progress ("scan40") instead of a verdict.
+GOOD_SMART_STATES = {"healthy", "normal", "good"}
+BAD_SMART_STATES = {"risky", "dangerous", "bad"}
+
+
+def normalize_state(value: str | None) -> str | None:
+    """'Faulty Spare' -> 'faulty_spare', so both sources compare equal."""
+    if value is None:
+        return None
+    text = "_".join(value.strip().lower().split())
+    return text or None
+
+
 @dataclass(slots=True)
 class Disk:
     """One drive bay or M.2 slot with a drive in it."""
@@ -63,18 +91,45 @@ class Disk:
     bay: str
     model: str | None = None
     serial: str | None = None
+    firmware: str | None = None
     kind: str | None = None
     status: str | None = None
     smart_status: str | None = None
     temperature: float | None = None
-    size_gb: int | None = None
+    size_gb: float | None = None
+    life_left: int | None = None
+    written_gb: float | None = None
+    error: str | None = None
+    bad_blocks: bool | None = None
+    # An NVMe drive's own warning flags (spare low, too hot, wearing out,
+    # read-only ...); 0 when it reports none.
+    critical_warning: int | None = None
 
     @property
     def smart_ok(self) -> bool | None:
-        """Whether S.M.A.R.T. reports the drive as healthy."""
-        if self.smart_status is None:
-            return None
-        return self.smart_status.lower() in {"healthy", "normal", "good"}
+        """Whether S.M.A.R.T. calls the drive healthy; None without a verdict."""
+        status = (self.smart_status or "").lower()
+        if status in GOOD_SMART_STATES:
+            return True
+        if status in BAD_SMART_STATES:
+            return False
+        return None
+
+    @property
+    def problem(self) -> bool | None:
+        """Whether anything (S.M.A.R.T., state, bad blocks, errors) is wrong."""
+        signals: list[bool] = []
+        if (smart := self.smart_ok) is not None:
+            signals.append(not smart)
+        if (state := normalize_state(self.status)) is not None:
+            signals.append(state in BAD_DISK_STATES)
+        if self.bad_blocks is not None:
+            signals.append(self.bad_blocks)
+        if self.error is not None:
+            signals.append(self.error.strip().lower() not in {"", "none"})
+        if self.critical_warning is not None:
+            signals.append(self.critical_warning != 0)
+        return any(signals) if signals else None
 
 
 @dataclass(slots=True)
@@ -86,11 +141,12 @@ class Volume:
     raid_level: str | None = None
     status: str | None = None
     file_system: str | None = None
-    total_gb: int | None = None
-    free_gb: int | None = None
+    total_gb: float | None = None
+    free_gb: float | None = None
+    sync_progress: float | None = None
 
     @property
-    def used_gb(self) -> int | None:
+    def used_gb(self) -> float | None:
         """Space in use, in GB."""
         if self.total_gb is None or self.free_gb is None:
             return None
@@ -106,9 +162,10 @@ class Volume:
     @property
     def degraded(self) -> bool | None:
         """Whether the volume is in a state that needs attention."""
-        if self.status is None:
+        state = normalize_state(self.status)
+        if state is None:
             return None
-        return self.status.lower() in {"degraded", "failed", "inactive"}
+        return state in BAD_VOLUME_STATES
 
 
 @dataclass(slots=True)
@@ -126,6 +183,8 @@ class NetworkInterface:
     tx_bytes: int | None = None
     rx_rate: float | None = None
     tx_rate: float | None = None
+    # time.monotonic() when the byte counters were read, for exact rates.
+    sampled_at: float | None = None
 
 
 @dataclass(slots=True)
@@ -139,6 +198,57 @@ class Ups:
     status: str | None = None
     load_percent: int | None = None
     on_battery: bool | None = None
+
+
+@dataclass(slots=True)
+class App:
+    """An App Central app installed on the NAS."""
+
+    key: str
+    name: str
+    package: str
+    store_id: str | None = None
+    installed_version: str | None = None
+    latest_version: str | None = None
+    enabled: bool | None = None
+    status: str | None = None
+    progress: int | None = None
+    release_summary: str | None = None
+
+    @property
+    def update_available(self) -> bool:
+        """Whether App Central offers a newer version."""
+        if self.status == "update":
+            return True
+        return bool(
+            self.latest_version
+            and self.installed_version
+            and self.latest_version != self.installed_version
+        )
+
+
+@dataclass(slots=True)
+class BackupJob:
+    """A backup or sync job and how its last run went."""
+
+    key: str
+    kind: str
+    name: str
+    status: str | None = None
+    last_run: datetime | None = None
+    next_run: datetime | None = None
+    progress: float | None = None
+
+
+@dataclass(slots=True)
+class Firmware:
+    """ADM itself: installed version, newest version, update progress."""
+
+    installed_version: str | None = None
+    latest_version: str | None = None
+    release_url: str | None = None
+    updating: bool = False
+    update_progress: int | None = None
 
 
 @dataclass(slots=True)
@@ -156,6 +266,9 @@ class SourceData:
     interfaces: dict[str, NetworkInterface] | None = None
     ups: Ups | None = None
     ups_supported: bool = False
+    apps: dict[str, App] | None = None
+    backups: dict[str, BackupJob] | None = None
+    firmware: Firmware | None = None
 
 
 @dataclass(slots=True)
@@ -168,4 +281,7 @@ class NasData:
     volumes: dict[str, Volume] = field(default_factory=dict)
     interfaces: dict[str, NetworkInterface] = field(default_factory=dict)
     ups: Ups | None = None
+    apps: dict[str, App] = field(default_factory=dict)
+    backups: dict[str, BackupJob] = field(default_factory=dict)
+    firmware: Firmware | None = None
     sources: dict[str, DataSource] = field(default_factory=dict)

@@ -26,15 +26,16 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.typing import StateType
 
-from .aioasustor import Disk, NasData, NetworkInterface, Volume
+from .aioasustor import BackupJob, Disk, NasData, NetworkInterface, Volume
+from .aioasustor.models import normalize_state
 from .coordinator import AsustorConfigEntry, AsustorCoordinator
 from .entity import (
     AsustorDiskEntity,
     AsustorEntity,
     AsustorItemEntity,
     async_add_for_each,
+    backups,
     cores,
-    disks,
     fans,
     interfaces,
     volumes,
@@ -43,32 +44,62 @@ from .entity import (
 # Reads come from the coordinator; nothing is fetched per entity.
 PARALLEL_UPDATES = 0
 
+# Status words of both sources (ADM's web API and SNMP), normalised.
 VOLUME_STATUSES = [
     "healthy",
     "clean",
     "active",
+    "checking",
     "resyncing",
+    "rebuilding",
     "recovering",
     "reshaping",
     "appending",
     "migrating",
     "fsexpanding",
     "fsiniting",
-    "checking",
+    "creating",
     "degraded",
     "failed",
     "inactive",
+    "locked",
+    "protected",
+    "removed",
+    "corrupted",
 ]
-DISK_STATUSES = ["good", "idle", "abnormal"]
+DISK_STATUSES = [
+    "good",
+    "normal",
+    "idle",
+    "sync",
+    "spare",
+    "waiting",
+    "rebuilding",
+    "fsiniting",
+    "inactive",
+    "abnormal",
+    "faulty",
+    "faulty_spare",
+    "faulty_spare_rebuilding",
+    "removed",
+]
 SMART_STATUSES = ["healthy", "normal", "risky", "dangerous", "bad"]
+BACKUP_STATUSES = ["finished", "warning", "failed", "running", "aborted", "never_run"]
 
 
 def _enum(value: str | None, options: list[str]) -> str | None:
-    """Lowercase a status and drop it if Home Assistant cannot translate it."""
-    if value is None:
-        return None
-    normalized = value.strip().lower().replace(" ", "")
+    """Normalise a status; drop it if Home Assistant cannot translate it."""
+    normalized = normalize_state(value)
     return normalized if normalized in options else None
+
+
+def _installed_memory(data: NasData) -> int | None:
+    """Installed memory in MiB.
+
+    System information reports the memory fitted. The activity monitor, which
+    fills the resources, reports what the system can use, which is less.
+    """
+    return data.system.memory_total_mb or data.resources.memory_total_mb
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -83,7 +114,7 @@ class AsustorSensorDescription(SensorEntityDescription):
 class AsustorItemSensorDescription[T](SensorEntityDescription):
     """A sensor of one item: volume, drive, port, fan or core."""
 
-    value_fn: Callable[[T], StateType]
+    value_fn: Callable[[T], StateType | datetime]
     exists_fn: Callable[[T], bool] = lambda _: True
 
 
@@ -109,14 +140,15 @@ NAS_SENSORS: tuple[AsustorSensorDescription, ...] = (
     AsustorSensorDescription(
         key="memory_total",
         translation_key="memory_total",
-        native_unit_of_measurement=UnitOfInformation.MEGABYTES,
-        suggested_unit_of_measurement=UnitOfInformation.GIGABYTES,
+        # The NAS counts memory in binary megabytes.
+        native_unit_of_measurement=UnitOfInformation.MEBIBYTES,
+        suggested_unit_of_measurement=UnitOfInformation.GIBIBYTES,
         device_class=SensorDeviceClass.DATA_SIZE,
         entity_category=EntityCategory.DIAGNOSTIC,
         entity_registry_enabled_default=False,
         suggested_display_precision=0,
-        value_fn=lambda data: data.resources.memory_total_mb,
-        exists_fn=lambda data: data.resources.memory_total_mb is not None,
+        value_fn=_installed_memory,
+        exists_fn=lambda data: _installed_memory(data) is not None,
     ),
     AsustorSensorDescription(
         key="cpu_temperature",
@@ -135,6 +167,16 @@ NAS_SENSORS: tuple[AsustorSensorDescription, ...] = (
         state_class=SensorStateClass.MEASUREMENT,
         value_fn=lambda data: data.resources.system_temperature,
         exists_fn=lambda data: data.resources.system_temperature is not None,
+    ),
+    AsustorSensorDescription(
+        key="lan_chip_temperature",
+        translation_key="lan_chip_temperature",
+        native_unit_of_measurement=UnitOfTemperature.CELSIUS,
+        device_class=SensorDeviceClass.TEMPERATURE,
+        state_class=SensorStateClass.MEASUREMENT,
+        entity_category=EntityCategory.DIAGNOSTIC,
+        value_fn=lambda data: data.resources.lan_chip_temperature,
+        exists_fn=lambda data: data.resources.lan_chip_temperature is not None,
     ),
     AsustorSensorDescription(
         key="last_boot",
@@ -217,6 +259,21 @@ VOLUME_SENSORS: tuple[AsustorItemSensorDescription[Volume], ...] = (
         entity_category=EntityCategory.DIAGNOSTIC,
         value_fn=lambda volume: volume.raid_level,
     ),
+    AsustorItemSensorDescription[Volume](
+        key="volume_file_system",
+        translation_key="volume_file_system",
+        entity_category=EntityCategory.DIAGNOSTIC,
+        entity_registry_enabled_default=False,
+        value_fn=lambda volume: volume.file_system,
+    ),
+    AsustorItemSensorDescription[Volume](
+        key="volume_sync_progress",
+        translation_key="volume_sync_progress",
+        native_unit_of_measurement=PERCENTAGE,
+        entity_registry_enabled_default=False,
+        suggested_display_precision=1,
+        value_fn=lambda volume: volume.sync_progress,
+    ),
 )
 
 DISK_SENSORS: tuple[AsustorItemSensorDescription[Disk], ...] = (
@@ -242,6 +299,26 @@ DISK_SENSORS: tuple[AsustorItemSensorDescription[Disk], ...] = (
         options=SMART_STATUSES,
         value_fn=lambda disk: _enum(disk.smart_status, SMART_STATUSES),
         exists_fn=lambda disk: disk.smart_status is not None,
+    ),
+    AsustorItemSensorDescription[Disk](
+        key="disk_life_left",
+        translation_key="disk_life_left",
+        native_unit_of_measurement=PERCENTAGE,
+        state_class=SensorStateClass.MEASUREMENT,
+        value_fn=lambda disk: disk.life_left,
+        exists_fn=lambda disk: disk.life_left is not None,
+    ),
+    AsustorItemSensorDescription[Disk](
+        key="disk_written",
+        translation_key="disk_written",
+        native_unit_of_measurement=UnitOfInformation.GIGABYTES,
+        suggested_unit_of_measurement=UnitOfInformation.TERABYTES,
+        device_class=SensorDeviceClass.DATA_SIZE,
+        state_class=SensorStateClass.TOTAL_INCREASING,
+        entity_category=EntityCategory.DIAGNOSTIC,
+        suggested_display_precision=1,
+        value_fn=lambda disk: disk.written_gb,
+        exists_fn=lambda disk: disk.written_gb is not None,
     ),
     AsustorItemSensorDescription[Disk](
         key="disk_size",
@@ -296,6 +373,29 @@ FAN_SENSOR = AsustorItemSensorDescription[int](
     value_fn=lambda rpm: rpm,
 )
 
+BACKUP_SENSORS: tuple[AsustorItemSensorDescription[BackupJob], ...] = (
+    AsustorItemSensorDescription[BackupJob](
+        key="backup_status",
+        translation_key="backup_status",
+        device_class=SensorDeviceClass.ENUM,
+        options=BACKUP_STATUSES,
+        value_fn=lambda job: _enum(job.status, BACKUP_STATUSES),
+    ),
+    AsustorItemSensorDescription[BackupJob](
+        key="backup_last_run",
+        translation_key="backup_last_run",
+        device_class=SensorDeviceClass.TIMESTAMP,
+        value_fn=lambda job: job.last_run,
+    ),
+    AsustorItemSensorDescription[BackupJob](
+        key="backup_next_run",
+        translation_key="backup_next_run",
+        device_class=SensorDeviceClass.TIMESTAMP,
+        entity_registry_enabled_default=False,
+        value_fn=lambda job: job.next_run,
+    ),
+)
+
 CORE_SENSOR = AsustorItemSensorDescription[float](
     key="cpu_core_usage",
     translation_key="cpu_core_usage",
@@ -314,13 +414,12 @@ async def async_setup_entry(
 ) -> None:
     """Set up sensors for one NAS."""
     coordinator = entry.runtime_data
-    data = coordinator.data
 
-    async_add_entities(
-        AsustorSensor(coordinator, description)
-        for description in NAS_SENSORS
-        if description.exists_fn(data)
-    )
+    def _present(data: NasData) -> dict[str, AsustorSensorDescription]:
+        return {desc.key: desc for desc in NAS_SENSORS if desc.exists_fn(data)}
+
+    def _nas(key: str) -> list[AsustorSensor]:
+        return [AsustorSensor(coordinator, _present(coordinator.data)[key])]
 
     def _volume(key: str) -> list[AsustorItemSensor[Any]]:
         name = coordinator.data.volumes[key].name
@@ -329,13 +428,21 @@ async def async_setup_entry(
             for desc in VOLUME_SENSORS
         ]
 
-    def _disk(key: str) -> list[AsustorDiskSensor]:
-        disk = coordinator.data.disks[key]
-        return [
-            AsustorDiskSensor(coordinator, desc, key)
+    def _disk_readings(
+        data: NasData,
+    ) -> dict[str, tuple[str, AsustorItemSensorDescription[Disk]]]:
+        # One item per drive and reading, so a reading that only shows up
+        # later (an NVMe drive's wear, say) still gets its sensor.
+        return {
+            f"{key}/{desc.key}": (key, desc)
+            for key, disk in data.disks.items()
             for desc in DISK_SENSORS
             if desc.exists_fn(disk)
-        ]
+        }
+
+    def _disk(item: str) -> list[AsustorDiskSensor]:
+        key, desc = _disk_readings(coordinator.data)[item]
+        return [AsustorDiskSensor(coordinator, desc, key)]
 
     def _port(key: str) -> list[AsustorItemSensor[Any]]:
         port = coordinator.data.interfaces[key]
@@ -351,11 +458,20 @@ async def async_setup_entry(
     def _core(key: str) -> list[AsustorItemSensor[Any]]:
         return [AsustorItemSensor(coordinator, CORE_SENSOR, cores, key, {"core": key})]
 
+    def _backup(key: str) -> list[AsustorItemSensor[Any]]:
+        name = coordinator.data.backups[key].name
+        return [
+            AsustorItemSensor(coordinator, desc, backups, key, {"job": name})
+            for desc in BACKUP_SENSORS
+        ]
+
+    async_add_for_each(entry, async_add_entities, _present, _nas)
     async_add_for_each(entry, async_add_entities, volumes, _volume)
-    async_add_for_each(entry, async_add_entities, disks, _disk)
+    async_add_for_each(entry, async_add_entities, _disk_readings, _disk)
     async_add_for_each(entry, async_add_entities, interfaces, _port)
     async_add_for_each(entry, async_add_entities, fans, _fan)
     async_add_for_each(entry, async_add_entities, cores, _core)
+    async_add_for_each(entry, async_add_entities, backups, _backup)
 
 
 class AsustorSensor(AsustorEntity, SensorEntity):
@@ -388,7 +504,7 @@ class AsustorItemSensor[T](AsustorItemEntity[T], SensorEntity):
 
     @property
     @override
-    def native_value(self) -> StateType:
+    def native_value(self) -> StateType | datetime:
         """Current reading."""
         return self.entity_description.value_fn(self.item)
 
@@ -400,6 +516,6 @@ class AsustorDiskSensor(AsustorDiskEntity, SensorEntity):
 
     @property
     @override
-    def native_value(self) -> StateType:
+    def native_value(self) -> StateType | datetime:
         """Current reading."""
         return self.entity_description.value_fn(self.item)

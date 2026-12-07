@@ -1,0 +1,405 @@
+"""Tests for the entities: readings and actions."""
+
+from unittest.mock import AsyncMock, patch
+
+import pytest
+from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant_custom_component.test_util.aiohttp import (
+    AiohttpClientMocker,
+)
+
+from custom_components.asustor.aioasustor import AsustorConnectionError
+from homeassistant.components.button import DOMAIN as BUTTON_DOMAIN, SERVICE_PRESS
+from homeassistant.components.switch import DOMAIN as SWITCH_DOMAIN
+from homeassistant.components.update import (
+    ATTR_IN_PROGRESS,
+    ATTR_INSTALLED_VERSION,
+    ATTR_LATEST_VERSION,
+    ATTR_RELEASE_SUMMARY,
+    ATTR_RELEASE_URL,
+    DOMAIN as UPDATE_DOMAIN,
+    SERVICE_INSTALL,
+)
+from homeassistant.const import (
+    ATTR_ENTITY_ID,
+    SERVICE_TURN_OFF,
+    SERVICE_TURN_ON,
+    STATE_OFF,
+    STATE_ON,
+    STATE_UNAVAILABLE,
+    STATE_UNKNOWN,
+)
+from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import HomeAssistantError
+from tests.integration.conftest import setup_entry
+from tests.payloads import (
+    APPS,
+    DISKS,
+    MAC,
+    SYSINFO,
+    VOLUMES,
+    calls,
+    register_adm,
+    reply,
+)
+
+SYSINFO_KEY = ("post", "information/sysinfo.cgi", "act=sys")
+NONSTOP_KEY = ("post", "admin.cgi", "act=get-nonstop")
+
+
+@pytest.fixture
+async def loaded(
+    hass: HomeAssistant,
+    adm: AiohttpClientMocker,
+    config_entry: MockConfigEntry,
+    entities_enabled: None,
+) -> MockConfigEntry:
+    await setup_entry(hass, config_entry)
+    return config_entry
+
+
+def state(hass: HomeAssistant, entity_id: str) -> str:
+    current = hass.states.get(entity_id)
+    assert current is not None, entity_id
+    return current.state
+
+
+@pytest.mark.usefixtures("loaded")
+@pytest.mark.parametrize(
+    ("entity_id", "expected"),
+    [
+        ("sensor.nas_cpu_usage", "10.0"),
+        ("sensor.nas_cpu_core_2_usage", "20.0"),
+        ("sensor.nas_memory_usage", "25.0"),
+        ("sensor.nas_installed_memory", "16.0"),
+        ("sensor.nas_cpu_temperature", "48.0"),
+        ("sensor.nas_system_temperature", "41.0"),
+        ("sensor.nas_network_chip_temperature", "55.0"),
+        ("sensor.nas_fan_1_speed", "1180"),
+        ("sensor.nas_volume_1_usage", "25.0"),
+        ("sensor.nas_volume_1_used_space", "1000.0"),
+        ("sensor.nas_volume_1_status", "healthy"),
+        ("sensor.nas_volume_1_raid_level", "raid5"),
+        ("sensor.nas_volume_1_file_system", "btrfs"),
+        ("sensor.nas_volume_1_sync_progress", STATE_UNKNOWN),
+        ("sensor.nas_m_2_1_temperature", "45.0"),
+        ("sensor.nas_m_2_1_status", "sync"),
+        ("sensor.nas_m_2_1_s_m_a_r_t_status", "healthy"),
+        ("sensor.nas_m_2_1_life_remaining", "99"),
+        ("sensor.nas_m_2_1_capacity", "2000.4"),
+        ("sensor.nas_m_2_1_data_written", "1.09951"),
+        ("sensor.nas_m_2_2_temperature", "45.0"),
+        # From the second drive's NVMe log.
+        ("sensor.nas_m_2_2_life_remaining", "98"),
+        ("sensor.nas_m_2_2_data_written", "1.024"),
+        ("sensor.nas_lan_1_download", "16.384"),
+        ("sensor.nas_lan_1_link_speed", "10000"),
+        ("sensor.nas_ups_battery", "100"),
+        ("sensor.nas_ups_runtime", "45.0"),
+        ("sensor.nas_backup_photos", "finished"),
+        ("sensor.nas_backup_photos_last_run", "2026-12-07T07:00:00+00:00"),
+        ("sensor.nas_backup_offsite", "finished"),
+        ("binary_sensor.nas_lan_1_link", STATE_ON),
+        ("binary_sensor.nas_lan_2_link", STATE_OFF),
+        ("binary_sensor.nas_m_2_1_drive_problem", STATE_OFF),
+        ("binary_sensor.nas_m_2_2_drive_problem", STATE_OFF),
+        ("binary_sensor.nas_volume_1_problem", STATE_OFF),
+        ("binary_sensor.nas_ups_on_battery", STATE_OFF),
+        ("switch.nas_docker_engine", STATE_ON),
+        ("switch.nas_plex_media_server", STATE_OFF),
+        ("update.nas_adm", STATE_ON),
+        ("update.nas_docker_engine_update", STATE_ON),
+        ("update.nas_plex_media_server_update", STATE_OFF),
+    ],
+)
+async def test_readings(hass: HomeAssistant, entity_id: str, expected: str) -> None:
+    assert state(hass, entity_id) == expected
+
+
+async def test_drive_reading_that_shows_up_later(
+    hass: HomeAssistant, loaded: MockConfigEntry
+) -> None:
+    # The second drive has no S.M.A.R.T. verdict, so no sensor for it ...
+    assert hass.states.get("sensor.nas_m_2_2_s_m_a_r_t_status") is None
+    coordinator = loaded.runtime_data
+    data = coordinator.data
+    data.disks["m_2_2"].smart_status = "Healthy"
+    coordinator.async_set_updated_data(data)
+    await hass.async_block_till_done()
+    # ... until one arrives.
+    assert state(hass, "sensor.nas_m_2_2_s_m_a_r_t_status") == "healthy"
+
+
+async def test_unknown_statuses_are_dropped(
+    hass: HomeAssistant,
+    aioclient_mock: AiohttpClientMocker,
+    config_entry: MockConfigEntry,
+) -> None:
+    volumes = {"success": True, "volumes": [{**VOLUMES["volumes"][0], "state": "odd"}]}
+    disks = {
+        "success": True,
+        "disks": [{**DISKS["disks"][0], "hdd_status": "Faulty Spare"}],
+    }
+    register_adm(
+        aioclient_mock,
+        {
+            ("post", "storageManager/volume.cgi", "act=list"): volumes,
+            ("post", "storageManager/disk_smart.cgi", "act=list"): disks,
+        },
+    )
+    await setup_entry(hass, config_entry)
+    assert state(hass, "sensor.nas_volume_1_status") == STATE_UNKNOWN
+    assert state(hass, "sensor.nas_m_2_1_status") == "faulty_spare"
+    assert state(hass, "binary_sensor.nas_m_2_1_drive_problem") == STATE_ON
+
+
+async def test_update_attributes(hass: HomeAssistant, loaded: MockConfigEntry) -> None:
+    adm = hass.states.get("update.nas_adm")
+    assert adm is not None
+    assert adm.attributes[ATTR_INSTALLED_VERSION] == "5.1.5.RNU1"
+    assert adm.attributes[ATTR_LATEST_VERSION] == "5.1.6.RNA1"
+    assert adm.attributes[ATTR_RELEASE_URL] == "https://example.com/adm-5.1.6"
+    assert adm.attributes[ATTR_IN_PROGRESS] is False
+    docker = hass.states.get("update.nas_docker_engine_update")
+    assert docker is not None
+    assert docker.attributes[ATTR_INSTALLED_VERSION] == "26.1.0"
+    assert docker.attributes[ATTR_LATEST_VERSION] == "27.0.1"
+    assert docker.attributes[ATTR_RELEASE_SUMMARY] == "Fixed container restarts."
+
+
+async def test_firmware_without_a_known_latest_version(
+    hass: HomeAssistant, loaded: MockConfigEntry
+) -> None:
+    coordinator = loaded.runtime_data
+    data = coordinator.data
+    assert data.firmware is not None
+    data.firmware.latest_version = None
+    data.system.update_available = False
+    coordinator.async_set_updated_data(data)
+    assert state(hass, "update.nas_adm") == STATE_OFF
+
+    data.system.update_available = None
+    data.firmware = None
+    coordinator.async_set_updated_data(data)
+    assert state(hass, "update.nas_adm") == STATE_UNKNOWN
+
+
+@pytest.mark.parametrize(
+    ("entity_id", "act"),
+    [
+        ("button.nas_restart", "restart"),
+        ("button.nas_shut_down", "shutdown"),
+        ("button.nas_sleep", "suspend"),
+    ],
+)
+async def test_power_buttons(
+    hass: HomeAssistant,
+    adm: AiohttpClientMocker,
+    loaded: MockConfigEntry,
+    entity_id: str,
+    act: str,
+) -> None:
+    await hass.services.async_call(
+        BUTTON_DOMAIN, SERVICE_PRESS, {ATTR_ENTITY_ID: entity_id}, blocking=True
+    )
+    assert calls(adm, "admin.cgi", act)
+
+
+async def test_power_button_refused_while_busy(
+    hass: HomeAssistant, adm: AiohttpClientMocker, loaded: MockConfigEntry
+) -> None:
+    adm.clear_requests()
+    register_adm(adm, {NONSTOP_KEY: {"success": True, "nonstop": "raid-resync"}})
+    with pytest.raises(HomeAssistantError) as caught:
+        await hass.services.async_call(
+            BUTTON_DOMAIN,
+            SERVICE_PRESS,
+            {ATTR_ENTITY_ID: "button.nas_restart"},
+            blocking=True,
+        )
+    assert caught.value.translation_key == "nas_busy"
+    assert caught.value.translation_placeholders == {"task": "raid-resync"}
+    assert not calls(adm, "admin.cgi", "restart")
+
+
+async def test_failed_action(
+    hass: HomeAssistant, adm: AiohttpClientMocker, loaded: MockConfigEntry
+) -> None:
+    adm.clear_requests()
+    register_adm(adm, {NONSTOP_KEY: reply(status=500)})
+    with pytest.raises(HomeAssistantError) as caught:
+        await hass.services.async_call(
+            BUTTON_DOMAIN,
+            SERVICE_PRESS,
+            {ATTR_ENTITY_ID: "button.nas_shut_down"},
+            blocking=True,
+        )
+    assert caught.value.translation_key == "action_failed"
+
+
+async def test_wake_button_works_while_the_nas_is_down(
+    hass: HomeAssistant, adm: AiohttpClientMocker, loaded: MockConfigEntry
+) -> None:
+    adm.clear_requests()
+    register_adm(adm, {SYSINFO_KEY: reply(status=500)})
+    await loaded.runtime_data.async_refresh()
+    await hass.async_block_till_done()
+    assert state(hass, "sensor.nas_cpu_usage") == STATE_UNAVAILABLE
+    assert state(hass, "button.nas_wake") != STATE_UNAVAILABLE
+
+    with patch(
+        "custom_components.asustor.button.async_send_magic_packet",
+        new_callable=AsyncMock,
+    ) as send:
+        await hass.services.async_call(
+            BUTTON_DOMAIN,
+            SERVICE_PRESS,
+            {ATTR_ENTITY_ID: "button.nas_wake"},
+            blocking=True,
+        )
+    send.assert_awaited_once_with(MAC)
+
+
+async def test_wake_button_errors(hass: HomeAssistant, loaded: MockConfigEntry) -> None:
+    with (
+        patch(
+            "custom_components.asustor.button.async_send_magic_packet",
+            new_callable=AsyncMock,
+            side_effect=AsustorConnectionError("no socket"),
+        ),
+        pytest.raises(HomeAssistantError),
+    ):
+        await hass.services.async_call(
+            BUTTON_DOMAIN,
+            SERVICE_PRESS,
+            {ATTR_ENTITY_ID: "button.nas_wake"},
+            blocking=True,
+        )
+
+
+async def test_no_wake_button_without_wake_on_lan(
+    hass: HomeAssistant,
+    aioclient_mock: AiohttpClientMocker,
+    config_entry: MockConfigEntry,
+) -> None:
+    from tests.payloads import LOGIN
+
+    register_adm(
+        aioclient_mock,
+        {
+            ("post", "login.cgi", "act=login"): {
+                **LOGIN,
+                "canwol": False,
+                "cansuspend": False,
+            }
+        },
+    )
+    await setup_entry(hass, config_entry)
+    assert hass.states.get("button.nas_wake") is None
+    assert hass.states.get("button.nas_sleep") is None
+
+
+@pytest.mark.parametrize(
+    ("service", "act"), [(SERVICE_TURN_ON, "enable"), (SERVICE_TURN_OFF, "disable")]
+)
+async def test_app_switch(
+    hass: HomeAssistant,
+    adm: AiohttpClientMocker,
+    loaded: MockConfigEntry,
+    service: str,
+    act: str,
+) -> None:
+    await hass.services.async_call(
+        SWITCH_DOMAIN,
+        service,
+        {ATTR_ENTITY_ID: "switch.nas_docker_engine"},
+        blocking=True,
+    )
+    ((_, _, form),) = calls(adm, "appcentral.cgi", act)
+    assert form == {"name": "docker-ce"}
+
+
+async def test_apps_without_on_off_get_no_switch(
+    hass: HomeAssistant,
+    aioclient_mock: AiohttpClientMocker,
+    config_entry: MockConfigEntry,
+    entities_enabled: None,
+) -> None:
+    items = [{**APPS["items"][0]}, {**APPS["items"][1]}]
+    del items[1]["enabled"]
+    register_adm(
+        aioclient_mock,
+        {
+            ("post", "appCentral/appcentral.cgi", "act=list-installed"): {
+                "success": True,
+                "items": items,
+            }
+        },
+    )
+    await setup_entry(hass, config_entry)
+    assert hass.states.get("switch.nas_docker_engine") is not None
+    assert hass.states.get("switch.nas_plex_media_server") is None
+
+
+async def test_install_adm_update(
+    hass: HomeAssistant, adm: AiohttpClientMocker, loaded: MockConfigEntry
+) -> None:
+    adm.clear_requests()
+    register_adm(
+        adm,
+        {
+            ("get", "settings/firmwarestatus.cgi", "act=get_updating_status"): {
+                "success": True,
+                "phase": 4,
+                "progress": 50,
+            }
+        },
+    )
+    await hass.services.async_call(
+        UPDATE_DOMAIN,
+        SERVICE_INSTALL,
+        {ATTR_ENTITY_ID: "update.nas_adm"},
+        blocking=True,
+    )
+    assert calls(adm, "firmwareupdate.cgi", "update_via_liveupdate")
+    current = hass.states.get("update.nas_adm")
+    assert current is not None
+    assert current.attributes[ATTR_IN_PROGRESS] is True
+    assert current.attributes["update_percentage"] == 55
+
+
+async def test_install_app_update(
+    hass: HomeAssistant, adm: AiohttpClientMocker, loaded: MockConfigEntry
+) -> None:
+    installing = {
+        "success": True,
+        "items": [{**APPS["items"][0], "status": "installing", "progress": 30}],
+    }
+    adm.clear_requests()
+    register_adm(
+        adm,
+        {("post", "appCentral/appcentral.cgi", "act=list-installed"): installing},
+    )
+    await hass.services.async_call(
+        UPDATE_DOMAIN,
+        SERVICE_INSTALL,
+        {ATTR_ENTITY_ID: "update.nas_docker_engine_update"},
+        blocking=True,
+    )
+    ((_, _, form),) = calls(adm, "appcentral.cgi", "install")
+    assert form["id"] == "1234"
+    current = hass.states.get("update.nas_docker_engine_update")
+    assert current is not None
+    assert current.attributes[ATTR_IN_PROGRESS] is True
+    assert current.attributes["update_percentage"] == 30
+
+
+async def test_last_boot_does_not_jitter(
+    hass: HomeAssistant, adm: AiohttpClientMocker, loaded: MockConfigEntry
+) -> None:
+    before = state(hass, "sensor.nas_last_boot")
+    adm.clear_requests()
+    register_adm(adm, {SYSINFO_KEY: {**SYSINFO, "uptime": SYSINFO["uptime"] + 7}})
+    await loaded.runtime_data.async_refresh()
+    await hass.async_block_till_done()
+    assert state(hass, "sensor.nas_last_boot") == before

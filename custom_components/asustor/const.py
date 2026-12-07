@@ -26,6 +26,11 @@ CONF_SNMP_PRIV_PROTOCOL: Final = "snmp_priv_protocol"
 CONF_SNMP_PRIV_KEY: Final = "snmp_priv_key"
 CONF_SNMP_PORT: Final = "snmp_port"
 CONF_SERIAL: Final = "serial"
+# ADM's "stay signed in" token: logs in again without a 2-step code.
+CONF_PASSPORT: Final = "passport"
+CONF_OTP: Final = "otp"
+
+DEFAULT_SNMP_COMMUNITY: Final = "public"
 
 # Keep a reported boot time unless it moves more than this, so the uptime
 # sensor does not change on every poll because of rounding in the NAS.

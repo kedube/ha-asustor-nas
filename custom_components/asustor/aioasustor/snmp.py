@@ -14,13 +14,21 @@ models. The parser has no SNMP dependency, so it can be tested with fixtures.
 from __future__ import annotations
 
 from collections import defaultdict
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from enum import StrEnum
 import logging
-from typing import TYPE_CHECKING, Any
+from time import monotonic
+from typing import Any
 
+from pyasn1.error import PyAsn1Error
+from pyasn1.type import univ
+from pysnmp.error import PySnmpError
+from pysnmp.hlapi.v3arch import asyncio as hlapi
+from pysnmp.proto import rfc1905
+
+from .convert import as_int, as_known, as_str, disk_key, volume_key
 from .exceptions import AsustorSnmpError
 from .models import (
     Disk,
@@ -31,9 +39,6 @@ from .models import (
     Ups,
     Volume,
 )
-
-if TYPE_CHECKING:
-    from pysnmp.hlapi.v3arch.asyncio import SnmpEngine
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -87,6 +92,13 @@ IFX_NAME = 1
 IFX_HC_IN_OCTETS = 6
 IFX_HC_OUT_OCTETS = 10
 IFX_HIGH_SPEED = 15
+
+# Errors pysnmp raises instead of returning (bad SNMPv3 settings, malformed
+# packets, socket trouble). They all mean "this SNMP read failed".
+_PYSNMP_ERRORS = (PySnmpError, PyAsn1Error, OSError, ValueError)
+
+# SNMPv1 error-status for "an OID in this request does not exist".
+_NO_SUCH_NAME = 2
 
 # Tables to read, and which columns of each (None: the whole table). Only
 # reading the IF-MIB columns we use avoids walking dozens of veth rows.
@@ -161,17 +173,17 @@ class SnmpSnapshot:
 
     scalars: dict[str, Any] = field(default_factory=dict)
     tables: dict[str, dict[tuple[int, ...], Any]] = field(default_factory=dict)
+    # time.monotonic() right after the interface counters were read.
+    sampled_at: float | None = None
 
 
-def create_snmp_engine() -> SnmpEngine:
+def create_snmp_engine() -> hlapi.SnmpEngine:
     """Create an SNMP engine.
 
     This reads MIB modules from disk, so callers inside an event loop should
     run it in an executor.
     """
-    from pysnmp.hlapi.v3arch.asyncio import SnmpEngine  # noqa: PLC0415
-
-    return SnmpEngine()
+    return hlapi.SnmpEngine()
 
 
 class AsustorSnmpClient:
@@ -181,7 +193,7 @@ class AsustorSnmpClient:
         self,
         host: str,
         credentials: SnmpCredentials,
-        engine: SnmpEngine,
+        engine: hlapi.SnmpEngine,
         *,
         timeout: float = 3,
         retries: int = 2,
@@ -195,8 +207,6 @@ class AsustorSnmpClient:
         self._target: Any = None
 
     def _auth_data(self) -> Any:
-        from pysnmp.hlapi.v3arch import asyncio as hlapi  # noqa: PLC0415
-
         creds = self._credentials
         if creds.version is SnmpVersion.V3:
             auth = {
@@ -221,8 +231,6 @@ class AsustorSnmpClient:
         return hlapi.CommunityData(creds.community, mpModel=mp_model)
 
     async def _get_target(self) -> Any:
-        from pysnmp.hlapi.v3arch import asyncio as hlapi  # noqa: PLC0415
-
         if self._target is None:
             try:
                 self._target = await hlapi.UdpTransportTarget.create(
@@ -230,62 +238,87 @@ class AsustorSnmpClient:
                     timeout=self._timeout,
                     retries=self._retries,
                 )
-            except Exception as err:
+            except _PYSNMP_ERRORS as err:
                 raise AsustorSnmpError(f"Cannot resolve {self._host}: {err}") from err
         return self._target
 
-    async def async_get(self, oids: tuple[str, ...]) -> dict[str, Any]:
+    async def async_get(self, oids: Sequence[str]) -> dict[str, Any]:
         """Read scalar OIDs. Missing objects come back as None."""
-        from pysnmp.hlapi.v3arch import asyncio as hlapi  # noqa: PLC0415
-
         target = await self._get_target()
         result: dict[str, Any] = {}
         # Small batches keep responses well under the UDP size limit.
         for start in range(0, len(oids), 10):
-            batch = oids[start : start + 10]
-            error_indication, error_status, _, var_binds = await hlapi.get_cmd(
-                self._engine,
-                self._auth_data(),
-                target,
-                hlapi.ContextData(),
-                *(hlapi.ObjectType(hlapi.ObjectIdentity(oid)) for oid in batch),
-                lookupMib=False,
-            )
-            if error_indication:
-                raise AsustorSnmpError(str(error_indication))
-            if error_status:
-                raise AsustorSnmpError(str(error_status))
-            for name, value in var_binds:
-                result[str(name)] = _to_python(value)
+            pending = list(oids[start : start + 10])
+            while pending:
+                try:
+                    (
+                        error_indication,
+                        error_status,
+                        error_index,
+                        var_binds,
+                    ) = await hlapi.get_cmd(
+                        self._engine,
+                        self._auth_data(),
+                        target,
+                        hlapi.ContextData(),
+                        *(
+                            hlapi.ObjectType(hlapi.ObjectIdentity(oid))
+                            for oid in pending
+                        ),
+                        lookupMib=False,
+                    )
+                except _PYSNMP_ERRORS as err:
+                    raise AsustorSnmpError(f"SNMP request failed: {err}") from err
+                if error_indication:
+                    raise AsustorSnmpError(str(error_indication))
+                if error_status:
+                    # SNMPv1 rejects the whole request when one OID does not
+                    # exist and says which one; drop it and ask again.
+                    index = as_int(error_index) or 0
+                    if as_int(error_status) == _NO_SUCH_NAME and 0 < index <= len(
+                        pending
+                    ):
+                        result[pending.pop(index - 1)] = None
+                        continue
+                    raise AsustorSnmpError(str(error_status))
+                for name, value in var_binds:
+                    result[str(name)] = _to_python(value)
+                break
         return result
 
     async def async_walk(self, base: str) -> dict[tuple[int, ...], Any]:
         """Walk a subtree. Keys are the OID suffix below ``base``."""
-        from pysnmp.hlapi.v3arch import asyncio as hlapi  # noqa: PLC0415
-
         target = await self._get_target()
         prefix = tuple(int(part) for part in base.split("."))
         rows: dict[tuple[int, ...], Any] = {}
-        async for error_indication, error_status, _, var_binds in hlapi.bulk_walk_cmd(
-            self._engine,
-            self._auth_data(),
-            target,
-            hlapi.ContextData(),
-            0,
-            25,
-            hlapi.ObjectType(hlapi.ObjectIdentity(base)),
-            lexicographicMode=False,
-            lookupMib=False,
-        ):
-            if error_indication:
-                raise AsustorSnmpError(str(error_indication))
-            if error_status:
-                raise AsustorSnmpError(str(error_status))
-            for name, value in var_binds:
-                oid = tuple(name)
-                if oid[: len(prefix)] != prefix:
-                    continue
-                rows[oid[len(prefix) :]] = _to_python(value)
+        try:
+            async for (
+                error_indication,
+                error_status,
+                _,
+                var_binds,
+            ) in hlapi.bulk_walk_cmd(
+                self._engine,
+                self._auth_data(),
+                target,
+                hlapi.ContextData(),
+                0,
+                25,
+                hlapi.ObjectType(hlapi.ObjectIdentity(base)),
+                lexicographicMode=False,
+                lookupMib=False,
+            ):
+                if error_indication:
+                    raise AsustorSnmpError(str(error_indication))
+                if error_status:
+                    raise AsustorSnmpError(str(error_status))
+                for name, value in var_binds:
+                    oid = tuple(name)
+                    if oid[: len(prefix)] != prefix:
+                        continue
+                    rows[oid[len(prefix) :]] = _to_python(value)
+        except _PYSNMP_ERRORS as err:
+            raise AsustorSnmpError(f"SNMP walk failed: {err}") from err
         return rows
 
     async def async_snapshot(self) -> SnmpSnapshot:
@@ -302,18 +335,28 @@ class AsustorSnmpClient:
                 ).items():
                     merged[(column, *suffix)] = value
             snapshot.tables[table] = merged
+        # The interface counters were read last; rates are measured from here.
+        snapshot.sampled_at = monotonic()
         return snapshot
 
     async def async_fetch(self, now: datetime | None = None) -> SourceData:
         """Poll the NAS and return parsed models."""
         return parse_snapshot(await self.async_snapshot(), now=now)
 
+    async def async_serial(self) -> str | None:
+        """Only the serial number: a quick check that SNMP works."""
+        return _str((await self.async_get([OID_SERIAL])).get(OID_SERIAL))
+
+    def close(self) -> None:
+        """Release the engine's socket."""
+        try:
+            self._engine.close_dispatcher()
+        except _PYSNMP_ERRORS as err:
+            _LOGGER.debug("Closing the SNMP engine failed: %s", err)
+
 
 def _to_python(value: Any) -> Any:
     """Turn a pysnmp value into bytes, int or None."""
-    from pyasn1.type import univ  # noqa: PLC0415
-    from pysnmp.proto import rfc1905  # noqa: PLC0415
-
     if isinstance(
         value, (rfc1905.NoSuchObject, rfc1905.NoSuchInstance, rfc1905.EndOfMibView)
     ):
@@ -330,24 +373,8 @@ def _to_python(value: Any) -> Any:
 # ----------------------------------------------------------------- parsing
 
 
-def _str(value: Any) -> str | None:
-    if value is None:
-        return None
-    if isinstance(value, bytes):
-        value = value.decode("utf-8", "replace")
-    text = str(value).strip().strip("\x00").strip()
-    return text or None
-
-
-def _int(value: Any) -> int | None:
-    if value is None:
-        return None
-    if isinstance(value, int):
-        return value
-    try:
-        return int(float(_str(value) or ""))
-    except ValueError:
-        return None
+_str = as_str
+_int = as_int
 
 
 def _mac(value: Any) -> str | None:
@@ -373,17 +400,6 @@ def _rows(table: Mapping[tuple[int, ...], Any]) -> dict[int, dict[int, Any]]:
     return dict(sorted(rows.items()))
 
 
-def slugify_key(text: str) -> str:
-    """Make a stable, lowercase key out of a label such as 'M.2 Slot 1'."""
-    out = []
-    for char in text.lower():
-        if char.isalnum():
-            out.append(char)
-        elif out and out[-1] != "_":
-            out.append("_")
-    return "".join(out).strip("_")
-
-
 def parse_disks(table: Mapping[tuple[int, ...], Any]) -> dict[str, Disk]:
     """Parse the ASUSTOR disk table.
 
@@ -396,12 +412,12 @@ def parse_disks(table: Mapping[tuple[int, ...], Any]) -> dict[str, Disk]:
         new_layout = 8 in row or isinstance(row.get(6), bytes | str)
         bay = _str(row.get(2)) or str(index)
         disk = Disk(
-            key=slugify_key(bay) or str(index),
+            key=disk_key(bay) or str(index),
             bay=bay,
             model=_str(row.get(3)),
             kind=_str(row.get(4)),
             status=_str(row.get(5)),
-            smart_status=_str(row.get(6)) if new_layout else None,
+            smart_status=as_known(row.get(6)) if new_layout else None,
             temperature=_int(row.get(7 if new_layout else 6)),
             size_gb=_int(row.get(8 if new_layout else 7)),
         )
@@ -415,7 +431,7 @@ def parse_volumes(table: Mapping[tuple[int, ...], Any]) -> dict[str, Volume]:
     for index, row in _rows(table).items():
         name = _str(row.get(2)) or f"Volume {index}"
         volume = Volume(
-            key=slugify_key(name) or str(index),
+            key=volume_key(name) or str(index),
             name=name,
             raid_level=_str(row.get(3)),
             status=_str(row.get(4)),
@@ -444,6 +460,7 @@ def parse_ups(table: Mapping[tuple[int, ...], Any]) -> Ups | None:
 def parse_interfaces(
     if_table: Mapping[tuple[int, ...], Any],
     ifx_table: Mapping[tuple[int, ...], Any],
+    sampled_at: float | None = None,
 ) -> dict[str, NetworkInterface]:
     """Parse physical Ethernet ports from IF-MIB, keyed by MAC address."""
     base = _rows(if_table)
@@ -459,14 +476,16 @@ def parse_interfaces(
         mac = _mac(row.get(IF_PHYS_ADDRESS))
         if not mac or mac == "00:00:00:00:00:00":
             continue
+        oper_status = _int(row.get(IF_OPER_STATUS))
         interfaces[mac.replace(":", "")] = NetworkInterface(
             key=mac.replace(":", ""),
             name=name,
             mac=mac,
-            link_up=_int(row.get(IF_OPER_STATUS)) == 1,
+            link_up=None if oper_status is None else oper_status == 1,
             speed_mbps=_int(xrow.get(IFX_HIGH_SPEED)),
             rx_bytes=_int(xrow.get(IFX_HC_IN_OCTETS)),
             tx_bytes=_int(xrow.get(IFX_HC_OUT_OCTETS)),
+            sampled_at=sampled_at,
         )
     return interfaces
 
@@ -529,7 +548,9 @@ def parse_snapshot(snapshot: SnmpSnapshot, now: datetime | None = None) -> Sourc
         disks=parse_disks(tables.get(TABLE_DISK, {})),
         volumes=parse_volumes(tables.get(TABLE_VOLUME, {})),
         interfaces=parse_interfaces(
-            tables.get(TABLE_IF, {}), tables.get(TABLE_IFX, {})
+            tables.get(TABLE_IF, {}),
+            tables.get(TABLE_IFX, {}),
+            snapshot.sampled_at,
         ),
         ups=parse_ups(tables.get(TABLE_UPS, {})),
         ups_supported=True,

@@ -46,15 +46,6 @@ class AsustorItemBinarySensorDescription[T](BinarySensorEntityDescription):
     exists_fn: Callable[[T], bool] = lambda _: True
 
 
-def _disk_problem(disk: Disk) -> bool | None:
-    """A drive has a problem if S.M.A.R.T. or ADM says so."""
-    smart = disk.smart_ok
-    status = disk.status.lower() if disk.status else None
-    if smart is None and status is None:
-        return None
-    return smart is False or status == "abnormal"
-
-
 NAS_BINARY_SENSORS: tuple[AsustorBinarySensorDescription, ...] = (
     AsustorBinarySensorDescription(
         key="ups_on_battery",
@@ -75,7 +66,7 @@ DISK_BINARY_SENSOR = AsustorItemBinarySensorDescription[Disk](
     key="disk_problem",
     translation_key="disk_problem",
     device_class=BinarySensorDeviceClass.PROBLEM,
-    value_fn=_disk_problem,
+    value_fn=lambda disk: disk.problem,
 )
 
 PORT_BINARY_SENSOR = AsustorItemBinarySensorDescription[NetworkInterface](
@@ -96,11 +87,11 @@ async def async_setup_entry(
     """Set up binary sensors for one NAS."""
     coordinator = entry.runtime_data
 
-    async_add_entities(
-        AsustorBinarySensor(coordinator, description)
-        for description in NAS_BINARY_SENSORS
-        if description.exists_fn(coordinator.data)
-    )
+    def _present(data: NasData) -> dict[str, AsustorBinarySensorDescription]:
+        return {d.key: d for d in NAS_BINARY_SENSORS if d.exists_fn(data)}
+
+    def _nas(key: str) -> list[AsustorBinarySensor]:
+        return [AsustorBinarySensor(coordinator, _present(coordinator.data)[key])]
 
     def _volume(key: str) -> list[AsustorItemBinarySensor[Any]]:
         name = coordinator.data.volumes[key].name
@@ -123,6 +114,7 @@ async def async_setup_entry(
             )
         ]
 
+    async_add_for_each(entry, async_add_entities, _present, _nas)
     async_add_for_each(entry, async_add_entities, volumes, _volume)
     async_add_for_each(entry, async_add_entities, disks, _disk)
     async_add_for_each(entry, async_add_entities, interfaces, _port)
