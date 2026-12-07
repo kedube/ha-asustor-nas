@@ -1,0 +1,29 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# Tooling caches and reports
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+coverage.xml
+htmlcov/
+
+# Local secrets and captures from a real NAS: never commit these
+.env
+.env.*
+secrets.yaml
+captures/
+
+# Release build output
+dist/
+*.zip
+
+# Editors and OS
+.DS_Store
+.idea/
+.vscode/

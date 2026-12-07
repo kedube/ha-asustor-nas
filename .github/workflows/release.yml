@@ -1,0 +1,109 @@
+name: Release
+
+# Two ways to release, both producing a tag like 0.02 (never "v0.02") and the
+# asustor.zip that HACS installs:
+#   1. Actions > Release > Run workflow. Leave the version empty to take the
+#      next one (0.01 steps; 0.99 is followed by 1.00), or type one.
+#   2. Publish a release in the GitHub UI with a tag such as 0.02.
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version, like 0.02 (no 'v'). Leave empty for the next one."
+        required: false
+        default: ""
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    name: Lint and test
+    if: github.event_name == 'release' || github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.release.tag_name || github.ref }}
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+          cache: pip
+          cache-dependency-path: requirements_test.txt
+      - run: pip install -r requirements_test.txt
+      - run: ruff check .
+      - run: mypy
+      - run: pytest
+
+  release:
+    name: Publish
+    needs: verify
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          ref: ${{ github.event.release.tag_name || github.ref }}
+
+      - name: Work out the version
+        id: version
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+          TAG_NAME: ${{ github.event.release.tag_name }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = "release" ]; then
+            version="$TAG_NAME"
+          elif [ -n "$INPUT_VERSION" ]; then
+            version="$INPUT_VERSION"
+          else
+            version="$(python3 scripts/release_version.py next)"
+          fi
+          python3 scripts/release_version.py check "$version"
+          if [ "$GITHUB_EVENT_NAME" != "release" ] \
+            && git rev-parse -q --verify "refs/tags/$version" >/dev/null; then
+            echo "::error::Tag $version already exists"
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Commit the version and tag it
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          python3 scripts/release_version.py set "$VERSION"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if ! git diff --quiet; then
+            git commit -am "Release $VERSION"
+            git push origin "HEAD:$GITHUB_REF_NAME"
+          fi
+          git tag "$VERSION"
+          git push origin "$VERSION"
+
+      - name: Build asustor.zip
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          python3 scripts/release_version.py set "$VERSION"
+          cd custom_components/asustor
+          zip -r ../../asustor.zip . -x '*__pycache__*' '*.pyc'
+
+      - name: Upload
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = "release" ]; then
+            gh release upload "$VERSION" asustor.zip --clobber
+          else
+            gh release create "$VERSION" asustor.zip \
+              --title "$VERSION" --generate-notes
+          fi

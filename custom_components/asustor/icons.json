@@ -1,0 +1,64 @@
+{
+  "entity": {
+    "binary_sensor": {
+      "disk_problem": {
+        "default": "mdi:harddisk",
+        "state": { "on": "mdi:harddisk-remove" }
+      },
+      "network_link": {
+        "default": "mdi:ethernet",
+        "state": { "off": "mdi:ethernet-off" }
+      },
+      "ups_on_battery": {
+        "default": "mdi:power-plug",
+        "state": { "on": "mdi:battery-alert" }
+      },
+      "volume_degraded": {
+        "default": "mdi:database-check",
+        "state": { "on": "mdi:database-alert" }
+      }
+    },
+    "button": {
+      "shutdown": { "default": "mdi:power" },
+      "wake": { "default": "mdi:power-on" }
+    },
+    "sensor": {
+      "cpu_core_usage": { "default": "mdi:chip" },
+      "cpu_usage": { "default": "mdi:cpu-64-bit" },
+      "disk_size": { "default": "mdi:harddisk" },
+      "disk_smart_status": {
+        "default": "mdi:heart-pulse",
+        "state": {
+          "bad": "mdi:heart-broken",
+          "dangerous": "mdi:heart-broken",
+          "risky": "mdi:heart-half-full"
+        }
+      },
+      "disk_status": {
+        "default": "mdi:harddisk",
+        "state": { "abnormal": "mdi:harddisk-remove" }
+      },
+      "fan_speed": { "default": "mdi:fan" },
+      "last_boot": { "default": "mdi:clock-start" },
+      "memory_total": { "default": "mdi:memory" },
+      "memory_usage": { "default": "mdi:memory" },
+      "network_download": { "default": "mdi:download-network" },
+      "network_link_speed": { "default": "mdi:speedometer" },
+      "network_upload": { "default": "mdi:upload-network" },
+      "ups_runtime": { "default": "mdi:timer-sand" },
+      "volume_free": { "default": "mdi:database-outline" },
+      "volume_raid_level": { "default": "mdi:database-cog" },
+      "volume_status": {
+        "default": "mdi:database-check",
+        "state": {
+          "degraded": "mdi:database-alert",
+          "failed": "mdi:database-remove",
+          "inactive": "mdi:database-off"
+        }
+      },
+      "volume_total": { "default": "mdi:database" },
+      "volume_used": { "default": "mdi:database" },
+      "volume_used_percent": { "default": "mdi:chart-donut" }
+    }
+  }
+}

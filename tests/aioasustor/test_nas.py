@@ -1,0 +1,178 @@
+"""Tests for merging ADM and SNMP readings."""
+
+import logging
+from unittest.mock import AsyncMock, patch
+
+import pytest
+
+from custom_components.asustor.aioasustor.exceptions import (
+    AsustorAuthenticationError,
+    AsustorConnectionError,
+    AsustorSnmpError,
+)
+from custom_components.asustor.aioasustor.models import (
+    DataSource,
+    Disk,
+    NetworkInterface,
+    Resources,
+    SourceData,
+    SystemInfo,
+    Ups,
+    Volume,
+)
+from custom_components.asustor.aioasustor.nas import AsustorNas, merge_sources
+
+
+def _adm() -> SourceData:
+    return SourceData(
+        system=SystemInfo(serial="AS1", model="FS6806X", adm_version="5.1.5"),
+        resources=Resources(cpu_usage=12.0, memory_total_mb=8000),
+        disks={"bay1": Disk(key="bay1", bay="Bay 1", temperature=40)},
+        volumes=None,
+        interfaces={"0211": NetworkInterface(key="0211", name="LAN1", rx_rate=5.0)},
+    )
+
+
+def _snmp() -> SourceData:
+    return SourceData(
+        system=SystemInfo(serial="AS1", bios_version="1.31", adm_version="old"),
+        resources=Resources(cpu_usage=99.0, cpu_temperature=48, fans={"1": 900}),
+        disks={"m_2_slot_1": Disk(key="m_2_slot_1", bay="M.2 Slot 1")},
+        volumes={"volume1": Volume(key="volume1", name="Volume1")},
+        interfaces={},
+        ups=Ups(battery_charge=90),
+        ups_supported=True,
+    )
+
+
+def test_merge_prefers_adm_and_fills_from_snmp() -> None:
+    data = merge_sources(_adm(), _snmp())
+    # Field-level merge for system and resources.
+    assert data.system.adm_version == "5.1.5"
+    assert data.system.bios_version == "1.31"
+    assert data.resources.cpu_usage == 12.0
+    assert data.resources.cpu_temperature == 48
+    assert data.resources.fans == {"1": 900}
+    # Whole sections: ADM's disks, SNMP's volumes (ADM had none).
+    assert list(data.disks) == ["bay1"]
+    assert list(data.volumes) == ["volume1"]
+    assert list(data.interfaces) == ["0211"]
+    assert data.ups is not None
+    assert data.ups.battery_charge == 90
+    assert data.sources == {
+        "system": DataSource.ADM,
+        "resources": DataSource.ADM,
+        "disks": DataSource.ADM,
+        "volumes": DataSource.SNMP,
+        "interfaces": DataSource.ADM,
+        "ups": DataSource.SNMP,
+    }
+
+
+def test_merge_single_sources() -> None:
+    only_snmp = merge_sources(None, _snmp())
+    assert only_snmp.sources["system"] is DataSource.SNMP
+    assert only_snmp.resources.cpu_usage == 99.0
+
+    adm = _adm()
+    adm.resources = None
+    only_adm = merge_sources(adm, None)
+    assert "resources" not in only_adm.sources
+    assert only_adm.ups is None
+
+    adm = _adm()
+    adm.resources = None
+    mixed = merge_sources(adm, _snmp())
+    assert mixed.resources.cpu_usage == 99.0
+    assert mixed.sources["resources"] is DataSource.SNMP
+
+    with pytest.raises(ValueError, match="At least one"):
+        merge_sources(None, None)
+
+
+def test_needs_a_source() -> None:
+    with pytest.raises(ValueError, match="ADM API, SNMP"):
+        AsustorNas()
+
+
+async def test_falls_back_to_snmp_when_adm_fails(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    caplog.set_level(logging.INFO)
+    adm = AsyncMock()
+    adm.async_fetch.side_effect = AsustorConnectionError("endpoint moved")
+    snmp = AsyncMock()
+    snmp.async_fetch.return_value = _snmp()
+    nas = AsustorNas(adm=adm, snmp=snmp)
+
+    data = await nas.async_update()
+    assert data.sources["system"] is DataSource.SNMP
+    assert DataSource.ADM in nas.last_errors
+    assert caplog.text.count("failed") == 1
+
+    # A second failure is not logged again; recovery is.
+    await nas.async_update()
+    assert caplog.text.count("failed") == 1
+    adm.async_fetch.side_effect = None
+    adm.async_fetch.return_value = _adm()
+    data = await nas.async_update()
+    assert data.sources["system"] is DataSource.ADM
+    assert "works again" in caplog.text
+    assert nas.last_errors == {}
+
+
+async def test_auth_errors_are_not_hidden() -> None:
+    adm = AsyncMock()
+    adm.async_fetch.side_effect = AsustorAuthenticationError("bad password")
+    snmp = AsyncMock()
+    snmp.async_fetch.return_value = _snmp()
+    with pytest.raises(AsustorAuthenticationError):
+        await AsustorNas(adm=adm, snmp=snmp).async_update()
+
+
+async def test_all_sources_failing_raises_primary_error() -> None:
+    adm = AsyncMock()
+    adm.async_fetch.side_effect = AsustorConnectionError("adm down")
+    snmp = AsyncMock()
+    snmp.async_fetch.side_effect = AsustorSnmpError("snmp down")
+    with pytest.raises(AsustorConnectionError, match="adm down"):
+        await AsustorNas(adm=adm, snmp=snmp).async_update()
+
+    with pytest.raises(AsustorSnmpError, match="snmp down"):
+        await AsustorNas(snmp=snmp).async_update()
+
+
+async def test_rates_from_counters() -> None:
+    snmp = AsyncMock()
+    nas = AsustorNas(snmp=snmp)
+
+    def reading(rx: int, tx: int) -> SourceData:
+        data = _snmp()
+        data.interfaces = {
+            "aa": NetworkInterface(key="aa", name="eth0", rx_bytes=rx, tx_bytes=tx)
+        }
+        return data
+
+    clock = iter([100.0, 110.0, 120.0, 120.0])
+    with patch(
+        "custom_components.asustor.aioasustor.nas.monotonic",
+        side_effect=lambda: next(clock),
+    ):
+        snmp.async_fetch.return_value = reading(1000, 5000)
+        first = await nas.async_update()
+        assert first.interfaces["aa"].rx_rate is None
+
+        snmp.async_fetch.return_value = reading(11000, 6000)
+        second = await nas.async_update()
+        assert second.interfaces["aa"].rx_rate == 1000.0
+        assert second.interfaces["aa"].tx_rate == 100.0
+
+        # Counter reset after a reboot: no rate rather than a negative spike.
+        snmp.async_fetch.return_value = reading(10, 10)
+        third = await nas.async_update()
+        assert third.interfaces["aa"].rx_rate is None
+
+        # No time passed: no rate.
+        snmp.async_fetch.return_value = reading(20, 20)
+        fourth = await nas.async_update()
+        assert fourth.interfaces["aa"].rx_rate is None
