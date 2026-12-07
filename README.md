@@ -1,4 +1,4 @@
-# ASUSTOR NAS for Home Assistant
+# Asustor NAS for Home Assistant
 
 A Home Assistant integration for ASUSTOR NAS devices running ADM. It shows
 the health and load of each NAS (CPU, memory, temperatures, fans, drives,
@@ -126,7 +126,7 @@ all controls except Wake need ADM.
 1. In HACS, open the menu (three dots) and choose **Custom repositories**.
 2. Add `https://github.com/kedube/ha-asustor-nas` with the type
    **Integration**.
-3. Find **ASUSTOR NAS** in HACS, download it, and restart Home Assistant.
+3. Find **Asustor NAS** in HACS, download it, and restart Home Assistant.
 
 ### Manual
 
@@ -138,11 +138,11 @@ all controls except Wake need ADM.
 ## Setup
 
 NAS devices on your network are found automatically: ADM announces itself
-over mDNS (Bonjour). When Home Assistant shows **ASUSTOR NAS discovered**,
+over mDNS (Bonjour). When Home Assistant shows **Asustor NAS discovered**,
 choose **Add** and enter the ADM user name and password.
 
 To add one by hand: **Settings > Devices & services > Add integration >
-ASUSTOR NAS**, then enter:
+Asustor NAS**, then enter:
 
 | Field | What to enter |
 | --- | --- |
@@ -207,7 +207,7 @@ integration.
 
 ## Removal
 
-1. Go to **Settings > Devices & services**, open **ASUSTOR NAS**, and choose
+1. Go to **Settings > Devices & services**, open **Asustor NAS**, and choose
    **Delete** on each NAS.
 2. If you installed it with HACS, remove the integration in HACS as well and
    restart Home Assistant.

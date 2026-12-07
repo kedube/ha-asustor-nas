@@ -898,7 +898,7 @@ def parse_login(payload: Mapping[str, Any]) -> LoginInfo:
         is_admin=admin,
         serial=as_str(payload.get("serial")),
         model=as_str(payload.get("model")),
-        hostname=as_str(payload.get("serverName")),
+        hostname=as_str(payload.get("hostname")),
         adm_version=as_str(payload.get("version")),
         mac=normalize_mac(as_str(payload.get("hostid")) or "") or None,
         can_suspend=as_bool(payload.get("cansuspend")),

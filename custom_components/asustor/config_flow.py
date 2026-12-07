@@ -1,4 +1,4 @@
-"""Config flow for ASUSTOR NAS."""
+"""Config flow for Asustor NAS."""
 
 from __future__ import annotations
 

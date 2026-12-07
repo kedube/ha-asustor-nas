@@ -38,7 +38,7 @@ LOGIN: dict[str, Any] = {
     "isAdminGroup": True,
     "isadministrators": False,
     "passport": PASSPORT,
-    "serverName": "nas",
+    "hostname": "nas",
     "basemodel": "AS6806F",
     "model": "FS6806X",
     "hostid": "02:11:32:AA:BB:CC",

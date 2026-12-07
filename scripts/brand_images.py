@@ -218,7 +218,7 @@ def draw_logo(height: int, theme: Theme, bold: Path, regular: Path) -> Image.Ima
     bold_font = ImageFont.truetype(bold, round(cap / cap_height_ratio(bold)))
     regular_font = ImageFont.truetype(regular, round(cap / cap_height_ratio(regular)))
 
-    first, second = "ASUSTOR", "NAS"
+    first, second = "Asustor", "NAS"
     x = size + NAME_GAP * size
     second_x = x + bold_font.getlength(first) + WORD_GAP * cap
     width = round(second_x + regular_font.getlength(second) + size)

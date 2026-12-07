@@ -1,4 +1,4 @@
-"""The ASUSTOR NAS integration."""
+"""The Asustor NAS integration."""
 
 from __future__ import annotations
 
