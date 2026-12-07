@@ -1,16 +1,29 @@
 {
   "domain": "asustor",
   "name": "ASUSTOR NAS",
-  "categories": ["computers_network.nas_servers"],
-  "codeowners": ["@kedube"],
+  "categories": [
+    "computers_network.nas_servers"
+  ],
+  "codeowners": [
+    "@kedube"
+  ],
   "config_flow": true,
-  "connectivity": ["network"],
+  "connectivity": [
+    "network"
+  ],
   "documentation": "https://github.com/kedube/ha-asustor-nas",
   "integration_type": "device",
   "iot_class": "local_polling",
   "issue_tracker": "https://github.com/kedube/ha-asustor-nas/issues",
-  "loggers": ["custom_components.asustor.aioasustor", "pysnmp"],
-  "requirements": ["pysnmp>=7.1.27"],
+  "loggers": [
+    "custom_components.asustor.aioasustor",
+    "pysnmp"
+  ],
+  "requirements": [
+    "pysnmp>=7.1.27"
+  ],
   "version": "0.01",
-  "zeroconf": ["_ASUSTOR_ADM._tcp.local."]
+  "zeroconf": [
+    "_ASUSTOR_ADM._tcp.local."
+  ]
 }
