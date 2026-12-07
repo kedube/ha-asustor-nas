@@ -1,12 +1,16 @@
 """Version helper for releases.
 
 Versions are a whole number, a dot, and exactly two digits, with no leading
-"v": 0.01, 0.02, ... 0.99, 1.00, 1.01. Each release adds 0.01.
+"v". There are two kinds of release:
+
+    minor   adds 0.01: 0.01, 0.02, ... 0.99, 1.00, 1.01
+    major   goes to the next whole number: 0.01 to 1.00, 1.37 to 2.00
 
 Usage:
     release_version.py current           print the version in manifest.json
     release_version.py latest-tag        print the newest release tag, if any
-    release_version.py next              print the version the next release gets
+    release_version.py next KIND         print the version the next release of
+                                         KIND (minor or major) gets
     release_version.py check VERSION     exit 1 unless VERSION has the right format
     release_version.py set VERSION       write VERSION into manifest.json
 """
@@ -26,6 +30,8 @@ MANIFEST = (
     / "manifest.json"
 )
 VERSION_RE = re.compile(r"^(0|[1-9]\d*)\.(\d{2})$")
+KINDS = ("minor", "major")
+BEFORE_FIRST_RELEASE = "0.00"
 
 
 def is_valid(version: str) -> bool:
@@ -46,9 +52,18 @@ def from_hundredths(value: int) -> str:
     return f"{value // 100}.{value % 100:02d}"
 
 
-def bump(version: str) -> str:
-    """Return the version after ``version``: 0.99 is followed by 1.00."""
-    return from_hundredths(to_hundredths(version) + 1)
+def bump(version: str, kind: str) -> str:
+    """Return the version a release of ``kind`` after ``version`` gets.
+
+    A minor release adds 0.01, so 0.99 is followed by 1.00. A major release
+    goes to the next whole number, so 0.01 and 0.99 are both followed by 1.00.
+    """
+    value = to_hundredths(version)
+    if kind == "minor":
+        return from_hundredths(value + 1)
+    if kind == "major":
+        return from_hundredths((value // 100 + 1) * 100)
+    raise ValueError(f"Not a release kind: {kind!r}")
 
 
 def current() -> str:
@@ -65,18 +80,15 @@ def latest_tag() -> str | None:
     return max(releases, key=to_hundredths) if releases else None
 
 
-def next_version() -> str:
-    """Return the version the next release should get.
+def next_version(kind: str) -> str:
+    """Return the version the next release of ``kind`` should get.
 
-    With no release yet, that is the manifest version. Otherwise it is one
-    step after the newest tag, or the manifest version if someone already
-    raised it further by hand.
+    That is one step of ``kind`` after the newest tag. Before the first
+    release it counts from 0.00, so the first release is 0.01 or 1.00. If
+    someone already raised the manifest version further by hand, that wins.
     """
+    candidate = bump(latest_tag() or BEFORE_FIRST_RELEASE, kind)
     manifest = current()
-    tag = latest_tag()
-    if tag is None:
-        return manifest
-    candidate = bump(tag)
     if is_valid(manifest) and to_hundredths(manifest) > to_hundredths(candidate):
         return manifest
     return candidate
@@ -99,8 +111,14 @@ def main(argv: list[str]) -> int:
         print(current())
     elif command == "latest-tag":
         print(latest_tag() or "")
-    elif command == "next":
-        print(next_version())
+    elif command == "next" and len(args) == 1:
+        if args[0] not in KINDS:
+            print(
+                f"'{args[0]}' is not a kind of release. Use minor or major.",
+                file=sys.stderr,
+            )
+            return 1
+        print(next_version(args[0]))
     elif command == "check" and len(args) == 1:
         if not is_valid(args[0]):
             print(

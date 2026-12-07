@@ -2,17 +2,23 @@ name: Release
 
 # Two ways to release, both producing a tag like 0.02 (never "v0.02") and the
 # asustor.zip that HACS installs:
-#   1. Actions > Release > Run workflow. Leave the version empty to take the
-#      next one (0.01 steps; 0.99 is followed by 1.00), or type one.
-#   2. Publish a release in the GitHub UI with a tag such as 0.02.
+#   1. Actions > Release > Run workflow, and pick the kind of release:
+#        minor  adds 0.01: 0.01 to 0.02, 0.99 to 1.00
+#        major  goes to the next whole number: 0.01 to 1.00, 1.00 to 2.00
+#   2. Publish a release in the GitHub UI with a tag such as 0.10, for any
+#      other version.
 
 on:
   workflow_dispatch:
     inputs:
-      version:
-        description: "Version, like 0.02 (no 'v'). Leave empty for the next one."
-        required: false
-        default: ""
+      kind:
+        description: "Minor adds 0.01 (0.01 to 0.02). Major goes to the next whole number (0.01 to 1.00, 1.00 to 2.00)."
+        type: choice
+        options:
+          - minor
+          - major
+        default: minor
+        required: true
   release:
     types: [published]
 
@@ -59,15 +65,13 @@ jobs:
       - name: Work out the version
         id: version
         env:
-          INPUT_VERSION: ${{ inputs.version }}
+          KIND: ${{ inputs.kind }}
           TAG_NAME: ${{ github.event.release.tag_name }}
         run: |
           if [ "$GITHUB_EVENT_NAME" = "release" ]; then
             version="$TAG_NAME"
-          elif [ -n "$INPUT_VERSION" ]; then
-            version="$INPUT_VERSION"
           else
-            version="$(python3 scripts/release_version.py next)"
+            version="$(python3 scripts/release_version.py next "$KIND")"
           fi
           python3 scripts/release_version.py check "$version"
           if [ "$GITHUB_EVENT_NAME" != "release" ] \

@@ -271,15 +271,20 @@ addresses.
 
 ## Releases and versions
 
-Versions count up in steps of 0.01 with no leading "v": 0.01, 0.02, ...
-0.99, 1.00, 1.01. Each release has an `asustor.zip` asset that HACS
-installs.
+Versions are a whole number and two digits, with no leading "v", such as
+0.01 or 1.00. Each release has an `asustor.zip` asset that HACS installs.
 
-To release: **Actions > Release > Run workflow** on `main`. Leave the
-version empty for the next one, or type one. The workflow runs lint and
-tests, records the version in `manifest.json`, tags it and publishes the
-release with notes. Publishing a release in the GitHub UI with a tag such as
-`0.02` works too.
+To release: **Actions > Release > Run workflow** on `main`, and pick the
+kind of release:
+
+- **minor** adds 0.01: 0.01, 0.02, ... 0.99, 1.00, 1.01.
+- **major** goes to the next whole number: 0.01 to 1.00, 1.00 to 2.00,
+  1.37 to 2.00.
+
+The first release is 0.01 (minor) or 1.00 (major). The workflow runs lint
+and tests, records the version in `manifest.json`, tags it and publishes the
+release with notes. For any other version, publish a release in the GitHub
+UI with that tag, such as `0.10`.
 
 ## Development
 

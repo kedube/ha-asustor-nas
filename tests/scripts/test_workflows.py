@@ -1,8 +1,12 @@
 """Checks on the GitHub Actions workflows."""
 
 from pathlib import Path
+import sys
 
 import yaml
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
+import release_version as rv
 
 WORKFLOWS = Path(__file__).resolve().parents[2] / ".github" / "workflows"
 
@@ -26,3 +30,19 @@ def test_only_the_publish_job_can_write() -> None:
 def test_other_workflows_are_read_only() -> None:
     for name in ("ci.yml", "validate.yml"):
         assert _load(name)["permissions"] == {"contents": "read"}
+
+
+def test_release_offers_minor_and_major() -> None:
+    """The Run workflow form offers the kinds release_version.py knows."""
+    workflow = _load("release.yml")
+    # YAML 1.1 reads the bare key "on" as true.
+    triggers = workflow.get("on", workflow.get(True))
+    kind = triggers["workflow_dispatch"]["inputs"]["kind"]
+    assert kind["type"] == "choice"
+    assert tuple(kind["options"]) == rv.KINDS
+    assert kind["default"] == "minor"
+
+    steps = {step.get("name"): step for step in workflow["jobs"]["release"]["steps"]}
+    version = steps["Work out the version"]
+    assert version["env"]["KIND"] == "${{ inputs.kind }}"
+    assert 'release_version.py next "$KIND"' in version["run"]
