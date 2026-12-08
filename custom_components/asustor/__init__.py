@@ -3,11 +3,12 @@
 from __future__ import annotations
 
 from homeassistant.const import CONF_HOST, CONF_MAC, Platform
-from homeassistant.core import HomeAssistant, callback
-from homeassistant.helpers import device_registry as dr
+from homeassistant.core import HomeAssistant, callback, split_entity_id, valid_entity_id
+from homeassistant.helpers import device_registry as dr, entity_registry as er
+from homeassistant.util import slugify
 
 from .aioasustor import AsustorNas, AsustorSnmpClient, create_snmp_engine
-from .client import create_adm_client, snmp_credentials
+from .client import create_adm_client, is_ip_address, snmp_credentials
 from .const import CONF_PASSPORT, CONF_SNMP_ENABLED, DOMAIN, MANUFACTURER
 from .coordinator import AsustorConfigEntry, AsustorCoordinator
 from .entity import async_sync_disk_devices, disk_device_id
@@ -48,6 +49,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: AsustorConfigEntry) -> b
     await coordinator.async_config_entry_first_refresh()
     entry.runtime_data = coordinator
 
+    _async_name_after_host_name(hass, entry, coordinator.data.system.hostname)
     _async_register_nas(hass, entry, coordinator)
 
     @callback
@@ -80,6 +82,39 @@ async def async_remove_config_entry_device(
         domain == DOMAIN and identifier in keep
         for domain, identifier in device.identifiers
     )
+
+
+@callback
+def _async_name_after_host_name(
+    hass: HomeAssistant, entry: AsustorConfigEntry, hostname: str | None
+) -> None:
+    """Rename a NAS that is still named after its address.
+
+    A NAS is named after its host name, or after its address when ADM gave
+    no host name; before version 0.02 this integration read the host name
+    from the wrong field. Entity IDs were made from that name, so those
+    still starting with the address move to the host name as well. Names
+    the user chose are left alone.
+    """
+    old = entry.title
+    named_after_address = old == entry.data.get(CONF_HOST) or is_ip_address(old)
+    if not hostname or hostname == old or not named_after_address:
+        return
+    hass.config_entries.async_update_entry(entry, title=hostname)
+
+    registry = er.async_get(hass)
+    old_prefix, new_prefix = f"{slugify(old)}_", f"{slugify(hostname)}_"
+    for entity in er.async_entries_for_config_entry(registry, entry.entry_id):
+        domain, object_id = split_entity_id(entity.entity_id)
+        if not object_id.startswith(old_prefix):
+            continue
+        new_id = f"{domain}.{new_prefix}{object_id.removeprefix(old_prefix)}"
+        if (
+            valid_entity_id(new_id)
+            and not registry.async_is_registered(new_id)
+            and hass.states.async_available(new_id)
+        ):
+            registry.async_update_entity(entity.entity_id, new_entity_id=new_id)
 
 
 @callback

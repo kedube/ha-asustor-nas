@@ -21,6 +21,7 @@ from .aioasustor import (
     BackupJob,
     Disk,
     NasData,
+    SyncConnection,
 )
 from .const import DOMAIN
 from .coordinator import AsustorConfigEntry, AsustorCoordinator
@@ -51,6 +52,11 @@ def apps(data: NasData) -> Mapping[str, App]:
 def backups(data: NasData) -> Mapping[str, BackupJob]:
     """Backup jobs by kind and name."""
     return data.backups
+
+
+def sync_connections(data: NasData) -> Mapping[str, SyncConnection]:
+    """DataSync Center connections by connection id."""
+    return data.sync_connections
 
 
 def fans(data: NasData) -> Mapping[str, int]:

@@ -223,7 +223,7 @@ UPS: dict[str, Any] = {
 APPS: dict[str, Any] = {
     "success": True,
     "type": "installed",
-    "total": 2,
+    "total": 3,
     "update": 1,
     "items": [
         {
@@ -243,6 +243,16 @@ APPS: dict[str, Any] = {
             "version": "1.41.0",
             "revision": "",
             "enabled": False,
+            "status": 4,
+            "progress": 0,
+        },
+        {
+            "package": "datasync-center",
+            "id": 512,
+            "name": "DataSync Center",
+            "version": "1.2.0.r226",
+            "revision": "",
+            "enabled": True,
             "status": 4,
             "progress": 0,
         },
@@ -307,6 +317,46 @@ REMOTE_SYNC: dict[str, Any] = {
 # No USB drive: ADM answers with an error code.
 USB_BACKUPS: dict[str, Any] = {"success": False, "error_code": 5005}
 
+# DataSync Center's connections (one per cloud account), with the fields
+# its page in ADM reads. The account names are made up.
+DATASYNC: dict[str, Any] = {
+    "success": True,
+    "list": [
+        {
+            "connection_id": 1,
+            "connection_name": "Offsite photos",
+            "service_type": "googledrive",
+            "user_name": "someone@example.com",
+            "status": "scheduled",
+            "running": False,
+            "has_task_error": False,
+            "unsync_files": 0,
+            "failed_list": [],
+            "schedule_status": {"next_time": EPOCH + 3600, "last_status": "done"},
+            "quota": 16_106_127_360,
+            "normal": 5_368_709_120,
+            "available": True,
+            "trans_status": [],
+        },
+        {
+            "connection_id": 2,
+            "connection_name": "Dropbox",
+            "service_type": "dropbox",
+            "user_name": "someone@example.com",
+            "status": "auth_failed",
+            "running": False,
+            "has_task_error": True,
+            "unsync_files": 12,
+            "failed_list": [{"name": "report.pdf"}],
+            "schedule_status": {},
+            "quota": -1,
+            "normal": 1_073_741_824,
+            "available": True,
+            "trans_status": [],
+        },
+    ],
+}
+
 FIRMWARE_CHECK: dict[str, Any] = {
     "success": True,
     "version": "5.1.6.RNA1",
@@ -333,7 +383,8 @@ def reply(**kwargs: Any) -> Reply:
     return Reply(kwargs)
 
 
-# (method, path, query) -> answer. The query only needs to be a subset.
+# (method, path, query) -> answer. The query only needs to be a subset. A
+# path is relative to /portal/apis/, or absolute (an app's own API).
 ROUTES: dict[tuple[str, str, str], dict[str, Any]] = {
     ("post", "login.cgi", "act=login"): LOGIN,
     ("get", "login.cgi", "act=logout"): OK,
@@ -361,6 +412,11 @@ ROUTES: dict[tuple[str, str, str], dict[str, Any]] = {
     ("get", "backupRestore/rsyncclient.cgi", "act=get_task_list"): REMOTE_SYNC,
     ("get", "backupRestore/extbackup.cgi", "act=get_extbk_task_list"): USB_BACKUPS,
     (
+        "post",
+        "/apps/datasync-center/datasync_center.cgi",
+        "act=list_connection_status",
+    ): DATASYNC,
+    (
         "get",
         "settings/firmwarestatus.cgi",
         "act=get_new_adm_info_from_remote_server",
@@ -387,9 +443,14 @@ def register_adm(
     routes = {**ROUTES, **(overrides or {})}
     ordered = [key for key in routes if overrides and key in overrides]
     ordered += [key for key in routes if key not in ordered]
+    origin = base.removesuffix("/portal/apis")
     for method, path, query in ordered:
         answer = routes[(method, path, query)]
-        url = f"{base}/{path}?{query}"
+        url = (
+            f"{origin}{path}?{query}"
+            if path.startswith("/")
+            else f"{base}/{path}?{query}"
+        )
         if isinstance(answer, Reply):
             mocker.request(method, url, **answer.kwargs)
         else:
@@ -400,7 +461,7 @@ def calls(mocker: AiohttpClientMocker, path: str, act: str | None = None) -> lis
     """The requests made to one API (and action)."""
     found = []
     for method, url, data, _headers in mocker.mock_calls:
-        if not str(url.path).endswith(f"/{path}"):
+        if not str(url.path).endswith(f"/{path.lstrip('/')}"):
             continue
         if act is not None and url.query.get("act") != act:
             continue

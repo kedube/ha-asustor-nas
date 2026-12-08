@@ -35,3 +35,7 @@ DEFAULT_SNMP_COMMUNITY: Final = "public"
 # Keep a reported boot time unless it moves more than this, so the uptime
 # sensor does not change on every poll because of rounding in the NAS.
 BOOT_TIME_TOLERANCE: Final = timedelta(seconds=60)
+
+# How long SNMP must stand in for ADM before a repair issue says so, so a
+# brief outage (ADM restarting, one slow answer) raises none.
+SNMP_FALLBACK_GRACE: Final = timedelta(minutes=5)

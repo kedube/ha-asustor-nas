@@ -69,7 +69,8 @@ def merge_sources(primary: SourceData | None, secondary: SourceData | None) -> N
     System info and resources are merged field by field. Collections (disks,
     volumes, ports) and the UPS are taken whole from one source, because the
     two sources name drives and volumes differently and mixing rows would
-    pair the wrong values.
+    pair the wrong values. Ports are the exception: both sources key them by
+    MAC address, so ADM's ports get SNMP's byte counters.
     """
     if primary is None and secondary is None:
         raise ValueError("At least one source is needed")
@@ -107,6 +108,8 @@ def merge_sources(primary: SourceData | None, secondary: SourceData | None) -> N
         if value is not None:
             setattr(data, section, value)
             sources[section] = source
+    if sources.get("interfaces") is not DataSource.SNMP and second is not None:
+        _add_byte_counters(data.interfaces, second.interfaces or {})
 
     if first.ups_supported:
         data.ups = first.ups
@@ -115,9 +118,10 @@ def merge_sources(primary: SourceData | None, secondary: SourceData | None) -> N
         data.ups = second.ups
         sources["ups"] = DataSource.SNMP
 
-    # Apps, backup jobs and firmware only exist in the ADM web API.
+    # Apps, backup jobs, DataSync Center and firmware only exist in the ADM
+    # web API.
     if primary is not None:
-        for section in ("apps", "backups"):
+        for section in ("apps", "backups", "sync_connections"):
             if (items := getattr(primary, section)) is not None:
                 setattr(data, section, items)
                 sources[section] = DataSource.ADM
@@ -127,6 +131,23 @@ def merge_sources(primary: SourceData | None, secondary: SourceData | None) -> N
 
     data.sources = sources
     return data
+
+
+def _add_byte_counters(
+    ports: dict[str, NetworkInterface], others: dict[str, NetworkInterface]
+) -> None:
+    """Give ports without byte counters (ADM's) those of the other source.
+
+    ADM reports each port's rates but not how much it has moved in all;
+    SNMP has those counters. Both sources key ports by MAC address.
+    """
+    for key, port in ports.items():
+        other = others.get(key)
+        if other is None or port.rx_bytes is not None or port.tx_bytes is not None:
+            continue
+        port.rx_bytes = other.rx_bytes
+        port.tx_bytes = other.tx_bytes
+        port.sampled_at = other.sampled_at
 
 
 class AsustorNas:

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from datetime import datetime
 import logging
 from typing import override
 
@@ -13,20 +14,26 @@ from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ConfigEntryAuthFailed
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
+from homeassistant.util import dt as dt_util
 
 from .aioasustor import (
     AsustorAdmClient,
     AsustorAuthenticationError,
     AsustorError,
     AsustorNas,
+    DataSource,
     NasData,
 )
-from .aioasustor.nas import same_boot
-from .const import BOOT_TIME_TOLERANCE, DEFAULT_HTTPS_PORT, DOMAIN, UPDATE_INTERVAL
+from .const import DEFAULT_HTTPS_PORT, DOMAIN, SNMP_FALLBACK_GRACE, UPDATE_INTERVAL
 
 _LOGGER = logging.getLogger(__name__)
 
 type AsustorConfigEntry = ConfigEntry[AsustorCoordinator]
+
+# Readings that come from ADM whenever it answers. SNMP standing in for any
+# of them means ADM, or one of its pages, is not answering. (A UPS can come
+# from SNMP alone on models whose ADM does not report one.)
+ADM_SECTIONS = ("system", "disks", "volumes", "interfaces")
 
 
 class AsustorCoordinator(DataUpdateCoordinator[NasData]):
@@ -53,6 +60,8 @@ class AsustorCoordinator(DataUpdateCoordinator[NasData]):
         self.adm = adm
         # Device registry id of the NAS, set once its device is registered.
         self.device_id: str | None = None
+        # Since when SNMP has stood in for ADM, if it does.
+        self._fallback_since: datetime | None = None
 
     @property
     def configuration_url(self) -> str:
@@ -83,7 +92,7 @@ class AsustorCoordinator(DataUpdateCoordinator[NasData]):
             ) from err
 
         self._check_serial(data)
-        self._steady_boot_time(data)
+        self._report_fallback(data)
         return data
 
     def _check_serial(self, data: NasData) -> None:
@@ -114,16 +123,42 @@ class AsustorCoordinator(DataUpdateCoordinator[NasData]):
             },
         )
 
-    def _steady_boot_time(self, data: NasData) -> None:
-        """Keep the last boot time unless it really moved (a reboot)."""
-        last: NasData | None = self.data  # None before the first refresh
-        if last is None:
+    def _report_fallback(self, data: NasData) -> None:
+        """Raise a repair issue while SNMP stands in for ADM.
+
+        The readings keep coming over SNMP when ADM stops answering, so
+        without this nothing would show it until an action failed. A short
+        outage, such as ADM restarting, is not worth an issue.
+        """
+        issue_id = f"snmp_fallback_{self.config_entry.entry_id}"
+        standing_in = sorted(
+            section
+            for section in ADM_SECTIONS
+            if data.sources.get(section) is DataSource.SNMP
+        )
+        if self.nas.adm is None or not standing_in:
+            self._fallback_since = None
+            ir.async_delete_issue(self.hass, DOMAIN, issue_id)
             return
-        previous = last.system.boot_time
-        current = data.system.boot_time
-        if (
-            previous is not None
-            and current is not None
-            and same_boot(previous, current, BOOT_TIME_TOLERANCE)
-        ):
-            data.system.boot_time = previous
+        now = dt_util.utcnow()
+        if self._fallback_since is None:
+            self._fallback_since = now
+        if now - self._fallback_since < SNMP_FALLBACK_GRACE:
+            return
+        if ir.async_get(self.hass).async_get_issue(DOMAIN, issue_id) is None:
+            error = self.nas.last_errors.get(DataSource.ADM)
+            _LOGGER.warning(
+                "SNMP has stood in for ADM since %s, for: %s%s",
+                self._fallback_since.isoformat(timespec="seconds"),
+                ", ".join(standing_in),
+                f". Last ADM error: {error}" if error else "",
+            )
+        ir.async_create_issue(
+            self.hass,
+            DOMAIN,
+            issue_id,
+            is_fixable=False,
+            severity=ir.IssueSeverity.WARNING,
+            translation_key="snmp_fallback",
+            translation_placeholders={"title": self.config_entry.title},
+        )

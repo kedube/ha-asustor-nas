@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
+import ipaddress
 from typing import Any
 
 from homeassistant.const import (
@@ -70,3 +71,12 @@ def snmp_credentials(options: Mapping[str, Any]) -> SnmpCredentials:
         priv_key=options.get(CONF_SNMP_PRIV_KEY, ""),
         port=int(options.get(CONF_SNMP_PORT, DEFAULT_SNMP_PORT)),
     )
+
+
+def is_ip_address(value: Any) -> bool:
+    """Whether a configured host is an IP address rather than a name."""
+    try:
+        ipaddress.ip_address(str(value))
+    except ValueError:
+        return False
+    return True

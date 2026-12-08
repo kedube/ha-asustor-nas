@@ -15,7 +15,7 @@ from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
-from .aioasustor import Disk, NasData, NetworkInterface, Volume
+from .aioasustor import Disk, NasData, NetworkInterface, SyncConnection, Volume
 from .coordinator import AsustorConfigEntry, AsustorCoordinator
 from .entity import (
     AsustorDiskEntity,
@@ -24,6 +24,7 @@ from .entity import (
     async_add_for_each,
     disks,
     interfaces,
+    sync_connections,
     volumes,
 )
 
@@ -40,7 +41,7 @@ class AsustorBinarySensorDescription(BinarySensorEntityDescription):
 
 @dataclass(frozen=True, kw_only=True)
 class AsustorItemBinarySensorDescription[T](BinarySensorEntityDescription):
-    """A binary sensor of one volume, drive or port."""
+    """A binary sensor of one volume, drive, port or sync."""
 
     value_fn: Callable[[T], bool | None]
     exists_fn: Callable[[T], bool] = lambda _: True
@@ -76,6 +77,13 @@ PORT_BINARY_SENSOR = AsustorItemBinarySensorDescription[NetworkInterface](
     entity_category=EntityCategory.DIAGNOSTIC,
     value_fn=lambda port: port.link_up,
     exists_fn=lambda port: port.link_up is not None,
+)
+
+SYNC_BINARY_SENSOR = AsustorItemBinarySensorDescription[SyncConnection](
+    key="datasync_problem",
+    translation_key="datasync_problem",
+    device_class=BinarySensorDeviceClass.PROBLEM,
+    value_fn=lambda sync: sync.problem,
 )
 
 
@@ -114,10 +122,23 @@ async def async_setup_entry(
             )
         ]
 
+    def _sync(key: str) -> list[AsustorItemBinarySensor[Any]]:
+        name = coordinator.data.sync_connections[key].name
+        return [
+            AsustorItemBinarySensor(
+                coordinator,
+                SYNC_BINARY_SENSOR,
+                sync_connections,
+                key,
+                {"connection": name},
+            )
+        ]
+
     async_add_for_each(entry, async_add_entities, _present, _nas)
     async_add_for_each(entry, async_add_entities, volumes, _volume)
     async_add_for_each(entry, async_add_entities, disks, _disk)
     async_add_for_each(entry, async_add_entities, interfaces, _port)
+    async_add_for_each(entry, async_add_entities, sync_connections, _sync)
 
 
 class AsustorBinarySensor(AsustorEntity, BinarySensorEntity):
@@ -133,7 +154,7 @@ class AsustorBinarySensor(AsustorEntity, BinarySensorEntity):
 
 
 class AsustorItemBinarySensor[T](AsustorItemEntity[T], BinarySensorEntity):
-    """A binary sensor of one volume or port."""
+    """A binary sensor of one volume, port or sync."""
 
     entity_description: AsustorItemBinarySensorDescription[T]
 

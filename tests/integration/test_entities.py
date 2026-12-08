@@ -1,15 +1,22 @@
 """Tests for the entities: readings and actions."""
 
+from datetime import datetime, timedelta
 from unittest.mock import AsyncMock, patch
 
 import pytest
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant_custom_component.common import (
+    MockConfigEntry,
+    mock_restore_cache_with_extra_data,
+)
 from pytest_homeassistant_custom_component.test_util.aiohttp import (
     AiohttpClientMocker,
 )
 
 from custom_components.asustor.aioasustor import AsustorConnectionError
 from homeassistant.components.button import DOMAIN as BUTTON_DOMAIN, SERVICE_PRESS
+from homeassistant.components.homeassistant.exposed_entities import (
+    async_should_expose,
+)
 from homeassistant.components.switch import DOMAIN as SWITCH_DOMAIN
 from homeassistant.components.update import (
     ATTR_IN_PROGRESS,
@@ -28,9 +35,13 @@ from homeassistant.const import (
     STATE_ON,
     STATE_UNAVAILABLE,
     STATE_UNKNOWN,
+    EntityCategory,
 )
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, State
 from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers import entity_registry as er
+from homeassistant.setup import async_setup_component
+from homeassistant.util import dt as dt_util
 from tests.integration.conftest import setup_entry
 from tests.payloads import (
     APPS,
@@ -99,6 +110,14 @@ def state(hass: HomeAssistant, entity_id: str) -> str:
         ("sensor.nas_backup_photos", "finished"),
         ("sensor.nas_backup_photos_last_run", "2026-12-07T07:00:00+00:00"),
         ("sensor.nas_backup_offsite", "finished"),
+        ("sensor.nas_datasync_offsite_photos", "scheduled"),
+        ("sensor.nas_datasync_offsite_photos_files_not_synced", "0"),
+        ("sensor.nas_datasync_offsite_photos_next_sync", "2026-12-07T16:00:00+00:00"),
+        ("binary_sensor.nas_datasync_offsite_photos_problem", STATE_OFF),
+        ("sensor.nas_datasync_dropbox", "auth_failed"),
+        ("sensor.nas_datasync_dropbox_files_not_synced", "12"),
+        ("sensor.nas_datasync_dropbox_next_sync", STATE_UNKNOWN),
+        ("binary_sensor.nas_datasync_dropbox_problem", STATE_ON),
         ("binary_sensor.nas_lan_1_link", STATE_ON),
         ("binary_sensor.nas_lan_2_link", STATE_OFF),
         ("binary_sensor.nas_m_2_1_drive_problem", STATE_OFF),
@@ -107,6 +126,7 @@ def state(hass: HomeAssistant, entity_id: str) -> str:
         ("binary_sensor.nas_ups_on_battery", STATE_OFF),
         ("switch.nas_docker_engine", STATE_ON),
         ("switch.nas_plex_media_server", STATE_OFF),
+        ("switch.nas_datasync_center", STATE_ON),
         ("update.nas_adm", STATE_ON),
         ("update.nas_docker_engine_update", STATE_ON),
         ("update.nas_plex_media_server_update", STATE_OFF),
@@ -403,3 +423,74 @@ async def test_last_boot_does_not_jitter(
     await loaded.runtime_data.async_refresh()
     await hass.async_block_till_done()
     assert state(hass, "sensor.nas_last_boot") == before
+
+
+async def test_temperatures_are_diagnostic(
+    hass: HomeAssistant, adm: AiohttpClientMocker, config_entry: MockConfigEntry
+) -> None:
+    """Temperature sensors are exposed to voice assistants unless they are
+    diagnostic; a NAS's temperatures are no room's."""
+    assert await async_setup_component(hass, "homeassistant", {})
+    await setup_entry(hass, config_entry)
+    registry = er.async_get(hass)
+    for entity_id in (
+        "sensor.nas_cpu_temperature",
+        "sensor.nas_system_temperature",
+        "sensor.nas_network_chip_temperature",
+        "sensor.nas_m_2_1_temperature",
+    ):
+        entry = registry.async_get(entity_id)
+        assert entry is not None, entity_id
+        assert entry.entity_category is EntityCategory.DIAGNOSTIC
+        assert not async_should_expose(hass, "conversation", entity_id)
+
+
+def _shown_boot(when: datetime) -> tuple[State, dict]:
+    """What Home Assistant saved of the last boot sensor before a restart."""
+    stamp = when.isoformat()
+    return (
+        State("sensor.nas_last_boot", stamp),
+        {
+            "native_value": {
+                "__type": "<class 'datetime.datetime'>",
+                "isoformat": stamp,
+            },
+            "native_unit_of_measurement": None,
+        },
+    )
+
+
+async def test_last_boot_survives_a_reload(
+    hass: HomeAssistant, adm: AiohttpClientMocker, config_entry: MockConfigEntry
+) -> None:
+    """Working the boot time out again can put it a second off."""
+    reported = dt_util.utcnow() - timedelta(seconds=SYSINFO["uptime"])
+    shown = (reported - timedelta(seconds=1)).replace(microsecond=0)
+    mock_restore_cache_with_extra_data(hass, [_shown_boot(shown)])
+    await setup_entry(hass, config_entry)
+    assert state(hass, "sensor.nas_last_boot") == shown.isoformat()
+
+    await hass.config_entries.async_reload(config_entry.entry_id)
+    await hass.async_block_till_done()
+    assert state(hass, "sensor.nas_last_boot") == shown.isoformat()
+
+
+async def test_last_boot_moves_after_a_reboot(
+    hass: HomeAssistant, adm: AiohttpClientMocker, config_entry: MockConfigEntry
+) -> None:
+    before = (dt_util.utcnow() - timedelta(days=30)).replace(microsecond=0)
+    mock_restore_cache_with_extra_data(hass, [_shown_boot(before)])
+    await setup_entry(hass, config_entry)
+    shown = datetime.fromisoformat(state(hass, "sensor.nas_last_boot"))
+    reported = dt_util.utcnow() - timedelta(seconds=SYSINFO["uptime"])
+    assert abs(shown - reported) < timedelta(seconds=5)
+
+    # A reboot while Home Assistant runs moves it too.
+    adm.clear_requests()
+    register_adm(adm, {SYSINFO_KEY: {**SYSINFO, "uptime": 60}})
+    await config_entry.runtime_data.async_refresh()
+    await hass.async_block_till_done()
+    rebooted = datetime.fromisoformat(state(hass, "sensor.nas_last_boot"))
+    assert abs(rebooted - (dt_util.utcnow() - timedelta(seconds=60))) < timedelta(
+        seconds=5
+    )

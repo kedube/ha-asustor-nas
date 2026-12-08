@@ -1,14 +1,24 @@
 """Tests for setting up and unloading the integration."""
 
+from collections.abc import Iterator
+from datetime import timedelta
+from typing import Any
 from unittest.mock import AsyncMock, MagicMock, patch
 
+from freezegun.api import FrozenDateTimeFactory
+import pytest
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 from pytest_homeassistant_custom_component.test_util.aiohttp import (
     AiohttpClientMocker,
 )
 
 from custom_components.asustor import async_remove_config_entry_device
-from custom_components.asustor.aioasustor import NasData, SourceData, SystemInfo
+from custom_components.asustor.aioasustor import (
+    NasData,
+    NetworkInterface,
+    SourceData,
+    SystemInfo,
+)
 from custom_components.asustor.const import (
     CONF_PASSPORT,
     CONF_SNMP_COMMUNITY,
@@ -18,10 +28,16 @@ from custom_components.asustor.const import (
 )
 from custom_components.asustor.entity import disk_device_id
 from homeassistant.config_entries import SOURCE_REAUTH, ConfigEntryState
+from homeassistant.const import CONF_HOST
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers import device_registry as dr
-from tests.integration.conftest import setup_entry
+from homeassistant.helpers import (
+    device_registry as dr,
+    entity_registry as er,
+    issue_registry as ir,
+)
+from tests.integration.conftest import ENTRY_DATA, setup_entry
 from tests.payloads import (
+    HOST,
     LOGIN,
     MAC,
     MAC2,
@@ -186,3 +202,238 @@ async def test_snmp_as_a_second_source(
 
     await hass.config_entries.async_unload(entry.entry_id)
     snmp.close.assert_called_once()
+
+
+def _snmp_entry() -> MockConfigEntry:
+    return MockConfigEntry(
+        domain=DOMAIN,
+        title="nas",
+        unique_id=SERIAL,
+        data=dict(ENTRY_DATA),
+        options={
+            CONF_SNMP_ENABLED: True,
+            CONF_SNMP_VERSION: "v2c",
+            CONF_SNMP_COMMUNITY: "public",
+        },
+    )
+
+
+@pytest.fixture
+def snmp() -> Iterator[MagicMock]:
+    """An SNMP source that answers with whatever ``return_value`` holds."""
+    client = MagicMock()
+    client.async_fetch = AsyncMock(
+        return_value=SourceData(system=SystemInfo(serial=SERIAL))
+    )
+    with (
+        patch("custom_components.asustor.create_snmp_engine"),
+        patch("custom_components.asustor.AsustorSnmpClient", return_value=client),
+    ):
+        yield client
+
+
+def _entity(
+    registry: er.EntityRegistry,
+    entry: MockConfigEntry,
+    unique_id: str,
+    object_id: str,
+    platform: str = DOMAIN,
+) -> er.RegistryEntry:
+    return registry.async_get_or_create(
+        "sensor",
+        platform,
+        unique_id,
+        suggested_object_id=object_id,
+        config_entry=entry if platform == DOMAIN else None,
+    )
+
+
+async def test_nas_named_after_its_address_takes_its_host_name(
+    hass: HomeAssistant, adm: AiohttpClientMocker
+) -> None:
+    """Before 0.02 the host name was read from the wrong field, so a NAS set
+    up then was named after its address, and so were its entity IDs."""
+    entry = MockConfigEntry(
+        domain=DOMAIN, title=HOST, unique_id=SERIAL, data=dict(ENTRY_DATA)
+    )
+    entry.add_to_hass(hass)
+    registry = er.async_get(hass)
+    cpu = _entity(registry, entry, f"{SERIAL}_cpu_usage", "192_0_2_20_cpu_usage")
+    drive = _entity(
+        registry,
+        entry,
+        f"{SERIAL}_disk_temperature_m_2_1",
+        "192_0_2_20_m_2_1_temperature",
+    )
+    chosen = _entity(registry, entry, f"{SERIAL}_memory_usage", "my_nas_memory")
+    _entity(registry, entry, "other", "nas_system_temperature", platform="other")
+    blocked = _entity(
+        registry,
+        entry,
+        f"{SERIAL}_system_temperature",
+        "192_0_2_20_system_temperature",
+    )
+
+    await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+
+    assert entry.title == "nas"
+    assert registry.async_get(cpu.entity_id) is None
+    assert hass.states.get("sensor.nas_cpu_usage") is not None
+    assert registry.async_get_entity_id("sensor", DOMAIN, drive.unique_id) == (
+        "sensor.nas_m_2_1_temperature"
+    )
+    # A name the user chose, and one whose new ID is taken, stay.
+    assert registry.async_get(chosen.entity_id) is not None
+    assert registry.async_get(blocked.entity_id) is not None
+
+    devices = dr.async_get(hass)
+    nas = devices.async_get_device_by_identifier((DOMAIN, SERIAL), entry.entry_id)
+    assert nas is not None
+    assert nas.name == "nas"
+    bay = devices.async_get_device_by_identifier(
+        (DOMAIN, disk_device_id(SERIAL, "m_2_1")), entry.entry_id
+    )
+    assert bay is not None
+    assert bay.name == "nas M.2-1"
+
+
+@pytest.mark.parametrize(
+    ("title", "host", "login", "expected"),
+    [
+        # A name the user gave the NAS.
+        ("Basement NAS", HOST, LOGIN, "Basement NAS"),
+        # ADM gave no host name.
+        (HOST, HOST, {k: v for k, v in LOGIN.items() if k != "hostname"}, HOST),
+        # Named after a configured host name, not an address.
+        ("nas.example", "nas.example", LOGIN, "nas"),
+    ],
+)
+async def test_other_names_are_kept(
+    hass: HomeAssistant,
+    aioclient_mock: AiohttpClientMocker,
+    *,
+    title: str,
+    host: str,
+    login: dict[str, Any],
+    expected: str,
+) -> None:
+    register_adm(
+        aioclient_mock,
+        {LOGIN_KEY: login},
+        base=f"https://{host}:8001/portal/apis",
+    )
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        title=title,
+        unique_id=SERIAL,
+        data={**ENTRY_DATA, CONF_HOST: host},
+    )
+    await setup_entry(hass, entry)
+    assert entry.state is ConfigEntryState.LOADED
+    assert entry.title == expected
+
+
+async def test_snmp_standing_in_raises_a_repair_issue(
+    hass: HomeAssistant,
+    adm: AiohttpClientMocker,
+    snmp: MagicMock,
+    freezer: FrozenDateTimeFactory,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    entry = _snmp_entry()
+    await setup_entry(hass, entry)
+    coordinator = entry.runtime_data
+    issues = ir.async_get(hass)
+    issue_id = f"snmp_fallback_{entry.entry_id}"
+
+    # ADM stops answering; SNMP keeps the readings coming.
+    adm.clear_requests()
+    register_adm(adm, {SYSINFO_KEY: reply(status=500)})
+    await coordinator.async_refresh()
+    assert coordinator.last_update_success
+    assert coordinator.data.sources["system"] == "snmp"
+    freezer.tick(timedelta(minutes=4))
+    await coordinator.async_refresh()
+    assert issues.async_get_issue(DOMAIN, issue_id) is None  # a short outage
+
+    freezer.tick(timedelta(minutes=2))
+    await coordinator.async_refresh()
+    issue = issues.async_get_issue(DOMAIN, issue_id)
+    assert issue is not None
+    assert issue.severity is ir.IssueSeverity.WARNING
+    assert issue.translation_placeholders == {"title": "nas"}
+    assert "SNMP has stood in for ADM" in caplog.text
+    freezer.tick(timedelta(seconds=30))
+    await coordinator.async_refresh()  # logged once, not every poll
+    assert caplog.text.count("SNMP has stood in for ADM") == 1
+
+    # ADM answers again.
+    adm.clear_requests()
+    register_adm(adm)
+    await coordinator.async_refresh()
+    assert issues.async_get_issue(DOMAIN, issue_id) is None
+
+
+async def test_snmp_standing_in_for_part_of_adm(
+    hass: HomeAssistant,
+    adm: AiohttpClientMocker,
+    snmp: MagicMock,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """One ADM page failing (a firmware update moved it) counts too."""
+    entry = _snmp_entry()
+    await setup_entry(hass, entry)
+    coordinator = entry.runtime_data
+    adm.clear_requests()
+    register_adm(
+        adm, {("post", "storageManager/volume.cgi", "act=list"): reply(status=500)}
+    )
+    snmp.async_fetch.return_value = SourceData(
+        system=SystemInfo(serial=SERIAL), volumes={}
+    )
+    await coordinator.async_refresh()
+    assert coordinator.data.sources["volumes"] == "snmp"
+    freezer.tick(timedelta(minutes=6))
+    await coordinator.async_refresh()
+    issue_id = f"snmp_fallback_{entry.entry_id}"
+    assert ir.async_get(hass).async_get_issue(DOMAIN, issue_id) is not None
+
+
+async def test_traffic_totals_come_from_snmp(
+    hass: HomeAssistant, adm: AiohttpClientMocker, snmp: MagicMock
+) -> None:
+    key = MAC.replace(":", "")
+    snmp.async_fetch.return_value = SourceData(
+        system=SystemInfo(serial=SERIAL),
+        interfaces={
+            key: NetworkInterface(
+                key=key,
+                name="eth0",
+                rx_bytes=12_500_000_000,
+                tx_bytes=750_000_000,
+            )
+        },
+    )
+    entry = _snmp_entry()
+    await setup_entry(hass, entry)
+
+    received = hass.states.get("sensor.nas_lan_1_data_received")
+    sent = hass.states.get("sensor.nas_lan_1_data_sent")
+    assert received is not None
+    assert sent is not None
+    assert float(received.state) == pytest.approx(12.5)
+    assert float(sent.state) == pytest.approx(0.75)
+    assert received.attributes["unit_of_measurement"] == "GB"
+    assert received.attributes["state_class"] == "total_increasing"
+    # ADM's rate is kept; the second port has no counters, so no totals.
+    assert hass.states.get("sensor.nas_lan_1_download") is not None
+    assert hass.states.get("sensor.nas_lan_2_data_received") is None
+
+
+async def test_no_traffic_totals_without_snmp(
+    hass: HomeAssistant, adm: AiohttpClientMocker, config_entry: MockConfigEntry
+) -> None:
+    await setup_entry(hass, config_entry)
+    assert hass.states.get("sensor.nas_lan_1_download") is not None
+    assert hass.states.get("sensor.nas_lan_1_data_received") is None

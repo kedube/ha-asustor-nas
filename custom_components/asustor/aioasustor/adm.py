@@ -4,7 +4,8 @@ ADM serves the API behind its web interface under
 ``/portal/apis/<module>/<name>.cgi``. Every call names an action (``act``)
 and carries the session id (``sid``) in the query string; other parameters go
 in a form-encoded body. The answer is JSON with a ``success`` flag and, on
-failure, a numeric ``error_code``.
+failure, a numeric ``error_code``. Apps with a page in ADM, such as DataSync
+Center, serve their own API the same way under ``/apps/<app>/``.
 
 The endpoints, fields and units here were worked out from the JavaScript ADM
 serves to browsers for its own web interface. Units marked "inferred" follow
@@ -64,6 +65,7 @@ from .models import (
     NetworkInterface,
     Resources,
     SourceData,
+    SyncConnection,
     SystemInfo,
     Ups,
     Volume,
@@ -157,6 +159,11 @@ INTERNAL_BACKUP_STATES = {
 # Internal backup "failed" with this code is only a warning.
 BACKUP_WARNING_CODE = 5612
 
+# DataSync Center, an ASUSTOR app, syncs folders with cloud services. Its
+# page in ADM polls this API every second; this client asks once a poll.
+DATASYNC_CENTER = "datasync-center"
+DATASYNC_CENTER_API = "/apps/datasync-center/datasync_center.cgi"
+
 
 def _describe(err: BaseException) -> str:
     """Explain a client error without leaking the session id or passport."""
@@ -249,6 +256,7 @@ class AsustorAdmClient:
         self._apps: dict[str, App] | None = None
         self._apps_stale = False
         self._backups: dict[str, BackupJob] | None = None
+        self._sync_connections: dict[str, SyncConnection] | None = None
         self._ports: dict[str, PortDetails] = {}
         self._nvme_health: dict[str, NvmeHealth] = {}  # by ADM drive id
         self._file_systems: dict[str, str] = {}
@@ -269,10 +277,13 @@ class AsustorAdmClient:
     ) -> dict[str, Any]:
         """Send one request and return the decoded JSON object.
 
-        ``resend`` allows sending it again when the connection turns out to
-        be closed; turn it off for actions, which must never run twice.
+        ``path`` is relative to ``/portal/apis/``, or absolute for an app's
+        own API. ``resend`` allows sending it again when the connection turns
+        out to be closed; turn it off for actions, which must never run twice.
         """
-        url = self._base.with_path(f"/portal/apis/{path}").with_query(params)
+        if not path.startswith("/"):
+            path = f"/portal/apis/{path}"
+        url = self._base.with_path(path).with_query(params)
         attempts = 1 + (STALE_CONNECTION_RETRIES if resend else 0)
         for attempt in range(1, attempts + 1):
             try:
@@ -565,6 +576,7 @@ class AsustorAdmClient:
 
         ups_answer = answers["UPS"]
         await self._refresh_slow(system)
+        await self._refresh_sync_connections()
 
         return SourceData(
             system=system,
@@ -576,6 +588,11 @@ class AsustorAdmClient:
             ups_supported=ups_answer is not None,
             apps=dict(self._apps) if self._apps is not None else None,
             backups=dict(self._backups) if self._backups is not None else None,
+            sync_connections=(
+                dict(self._sync_connections)
+                if self._sync_connections is not None
+                else None
+            ),
             firmware=replace(self._firmware),
         )
 
@@ -743,6 +760,19 @@ class AsustorAdmClient:
             jobs.update(parse(payload))
         if answered:
             self._backups = jobs
+
+    async def _refresh_sync_connections(self) -> None:
+        """Read DataSync Center's connections while the app is installed and on."""
+        app = (self._apps or {}).get(DATASYNC_CENTER)
+        if app is None or app.enabled is False:
+            self._sync_connections = None
+            return
+        payload = await self._optional(
+            "DataSync Center",
+            self._call(DATASYNC_CENTER_API, "list_connection_status"),
+        )
+        if payload is not None:
+            self._sync_connections = parse_sync_connections(payload)
 
     def _parse_internal(self, payload: Mapping[str, Any]) -> dict[str, BackupJob]:
         return parse_internal_backup_jobs(payload, self._clock_offset)
@@ -1500,6 +1530,37 @@ def parse_usb_jobs(payload: Mapping[str, Any]) -> dict[str, BackupJob]:
         "last_backup_date_in_second",
         "next_backup_date_in_second",
     )
+
+
+def parse_sync_connections(payload: Mapping[str, Any]) -> dict[str, SyncConnection]:
+    """DataSync Center's connections, one per linked cloud account.
+
+    The status words are DataSync Center's own (done, syncing, pause,
+    scheduled, auth_failed, ...). A scheduled connection also reports its
+    next run (seconds since the epoch, UTC) and how its last run went.
+    """
+    connections: dict[str, SyncConnection] = {}
+    for item in _items(payload, "list"):
+        key = as_str(item.get("connection_id"))
+        if key is None:
+            continue
+        status = normalize_state(as_str(item.get("status")))
+        schedule = item.get("schedule_status")
+        if status != "scheduled" or not isinstance(schedule, Mapping):
+            schedule = {}
+        failed = item.get("failed_list")
+        connections[key] = SyncConnection(
+            key=key,
+            name=as_str(item.get("connection_name")) or key,
+            service=as_str(item.get("service_type")),
+            status=status,
+            next_sync=_epoch(schedule.get("next_time")),
+            last_status=normalize_state(as_str(schedule.get("last_status"))),
+            task_error=as_bool(item.get("has_task_error")),
+            failed_files=len(failed) if isinstance(failed, list) else None,
+            unsynced_files=as_int(item.get("unsync_files")),
+        )
+    return connections
 
 
 def parse_update_progress(payload: Mapping[str, Any]) -> tuple[bool, int | None]:

@@ -162,6 +162,9 @@
   },
   "entity": {
     "binary_sensor": {
+      "datasync_problem": {
+        "name": "DataSync {connection} problem"
+      },
       "disk_problem": {
         "name": "Drive problem"
       },
@@ -212,6 +215,29 @@
       },
       "cpu_usage": {
         "name": "CPU usage"
+      },
+      "datasync_next_sync": {
+        "name": "DataSync {connection} next sync"
+      },
+      "datasync_status": {
+        "name": "DataSync {connection}",
+        "state": {
+          "done": "Up to date",
+          "syncing": "Syncing",
+          "pause": "Paused",
+          "scheduled": "Scheduled",
+          "auth_failed": "Authorization revoked or expired",
+          "lost_local_folder": "Local folder missing",
+          "lost_remote_folder": "Remote folder missing",
+          "local_no_space": "Local storage full",
+          "remote_no_space": "Remote storage full",
+          "disconnected": "Disconnected",
+          "ezsync_volume_failed": "NAS volume unavailable",
+          "dropbox_invalid_root": "Dropbox account type changed"
+        }
+      },
+      "datasync_unsynced_files": {
+        "name": "DataSync {connection} files not synced"
       },
       "disk_life_left": {
         "name": "Life remaining"
@@ -274,6 +300,12 @@
       },
       "network_link_speed": {
         "name": "{port} link speed"
+      },
+      "network_received": {
+        "name": "{port} data received"
+      },
+      "network_sent": {
+        "name": "{port} data sent"
       },
       "network_upload": {
         "name": "{port} upload"
@@ -372,6 +404,10 @@
     "wrong_device": {
       "title": "{title} answers as a different NAS",
       "description": "The address of {title} now belongs to the NAS with serial number {found}, not {expected}. Change the address with the integration's reconfigure option, or delete and add the NAS again."
+    },
+    "snmp_fallback": {
+      "title": "{title} is read over SNMP because ADM is not answering",
+      "description": "For more than 5 minutes, ADM's web interface has not answered some or all of Home Assistant's requests to {title}, so SNMP is standing in. Anything only ADM provides, such as apps, backup jobs and firmware updates, and the buttons and switches may not work until ADM answers again.\n\nADM may be restarting or busy. If this started after an ADM update, the update may have changed ADM's web interface: check for an update to this integration. Home Assistant's log says which readings SNMP stands in for, and ADM's last error. This message goes away by itself once ADM answers again."
     }
   }
 }

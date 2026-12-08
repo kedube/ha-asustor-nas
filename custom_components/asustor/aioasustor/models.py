@@ -243,6 +243,52 @@ class BackupJob:
     progress: float | None = None
 
 
+# DataSync Center states that need the user's attention.
+SYNC_PROBLEM_STATES = {
+    "auth_failed",
+    "lost_local_folder",
+    "lost_remote_folder",
+    "local_no_space",
+    "remote_no_space",
+    "disconnected",
+    "ezsync_volume_failed",
+    "dropbox_invalid_root",
+}
+
+
+@dataclass(slots=True)
+class SyncConnection:
+    """A DataSync Center connection: one cloud account and its sync tasks.
+
+    The connection's status sums up its tasks: when a task has a problem,
+    the connection shows that task's status.
+    """
+
+    key: str
+    name: str
+    service: str | None = None
+    status: str | None = None
+    # Only for a scheduled connection: its next run and how the last went.
+    next_sync: datetime | None = None
+    last_status: str | None = None
+    task_error: bool | None = None
+    failed_files: int | None = None
+    unsynced_files: int | None = None
+
+    @property
+    def problem(self) -> bool | None:
+        """Whether the sync needs attention; None when nothing says."""
+        status = self.last_status if self.status == "scheduled" else self.status
+        signals: list[bool] = []
+        if status is not None:
+            signals.append(status in SYNC_PROBLEM_STATES)
+        if self.task_error is not None:
+            signals.append(self.task_error)
+        if self.failed_files is not None:
+            signals.append(self.failed_files > 0)
+        return any(signals) if signals else None
+
+
 @dataclass(slots=True)
 class Firmware:
     """ADM itself: installed version, newest version, update progress."""
@@ -271,6 +317,7 @@ class SourceData:
     ups_supported: bool = False
     apps: dict[str, App] | None = None
     backups: dict[str, BackupJob] | None = None
+    sync_connections: dict[str, SyncConnection] | None = None
     firmware: Firmware | None = None
 
 
@@ -286,5 +333,6 @@ class NasData:
     ups: Ups | None = None
     apps: dict[str, App] = field(default_factory=dict)
     backups: dict[str, BackupJob] = field(default_factory=dict)
+    sync_connections: dict[str, SyncConnection] = field(default_factory=dict)
     firmware: Firmware | None = None
     sources: dict[str, DataSource] = field(default_factory=dict)

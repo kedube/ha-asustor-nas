@@ -17,6 +17,7 @@ from custom_components.asustor.aioasustor.models import (
     NetworkInterface,
     Resources,
     SourceData,
+    SyncConnection,
     SystemInfo,
     Ups,
     Volume,
@@ -181,6 +182,78 @@ async def test_rates_from_counters() -> None:
         snmp.async_fetch.return_value = reading(20, 20)
         fourth = await nas.async_update()
         assert fourth.interfaces["aa"].rx_rate is None
+
+
+def test_adm_ports_get_snmp_byte_counters() -> None:
+    """ADM reports rates but no totals; SNMP's counters fill them in."""
+    adm = _adm()
+    snmp = _snmp()
+    snmp.interfaces = {
+        "0211": NetworkInterface(
+            key="0211",
+            name="eth0",
+            rx_bytes=7_000,
+            tx_bytes=3_000,
+            rx_rate=1.0,
+            sampled_at=50.0,
+        ),
+        "0999": NetworkInterface(key="0999", name="eth9", rx_bytes=1, tx_bytes=1),
+    }
+    data = merge_sources(adm, snmp)
+
+    port = data.interfaces["0211"]
+    assert (port.name, port.rx_rate) == ("LAN1", 5.0)  # ADM's own
+    assert (port.rx_bytes, port.tx_bytes, port.sampled_at) == (7_000, 3_000, 50.0)
+    assert list(data.interfaces) == ["0211"]  # no ports ADM does not have
+    assert data.sources["interfaces"] is DataSource.ADM
+
+
+def test_ports_keep_counters_they_have() -> None:
+    adm = _adm()
+    adm.interfaces = {
+        "0211": NetworkInterface(key="0211", name="LAN1", rx_bytes=1, tx_bytes=2)
+    }
+    snmp = _snmp()
+    snmp.interfaces = {
+        "0211": NetworkInterface(key="0211", name="eth0", rx_bytes=9, tx_bytes=9)
+    }
+    port = merge_sources(adm, snmp).interfaces["0211"]
+    assert (port.rx_bytes, port.tx_bytes) == (1, 2)
+
+
+async def test_adm_rates_stay_when_counters_are_added() -> None:
+    adm = AsyncMock()
+    adm.async_fetch.return_value = _adm()
+    snmp = AsyncMock()
+    snmp_data = _snmp()
+    snmp_data.interfaces = {
+        "0211": NetworkInterface(key="0211", name="eth0", rx_bytes=0, tx_bytes=0)
+    }
+    snmp.async_fetch.return_value = snmp_data
+    nas = AsustorNas(adm=adm, snmp=snmp)
+    await nas.async_update()
+    later = _snmp()
+    later.interfaces = {
+        "0211": NetworkInterface(
+            key="0211", name="eth0", rx_bytes=10**9, tx_bytes=10**9
+        )
+    }
+    snmp.async_fetch.return_value = later
+    adm.async_fetch.return_value = _adm()
+    data = await nas.async_update()
+    assert data.interfaces["0211"].rx_rate == 5.0
+    assert data.interfaces["0211"].rx_bytes == 10**9
+
+
+def test_sync_connections_come_from_adm_only() -> None:
+    adm = _adm()
+    adm.sync_connections = {"1": SyncConnection(key="1", name="Offsite")}
+    snmp = _snmp()
+    snmp.sync_connections = {"9": SyncConnection(key="9", name="Never")}
+    data = merge_sources(adm, snmp)
+    assert list(data.sync_connections) == ["1"]
+    assert data.sources["sync_connections"] is DataSource.ADM
+    assert merge_sources(None, snmp).sync_connections == {}
 
 
 # --- Regression tests from the code review --------------------------------

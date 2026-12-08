@@ -27,6 +27,7 @@ from custom_components.asustor.aioasustor import (
     AsustorTimeoutError,
     AsustorTwoFactorInvalidError,
     AsustorTwoFactorRequiredError,
+    SyncConnection,
     Volume,
     adm as adm_module,
 )
@@ -49,6 +50,7 @@ from custom_components.asustor.aioasustor.adm import (
     parse_port_details,
     parse_ports,
     parse_remote_sync_jobs,
+    parse_sync_connections,
     parse_update_progress,
     parse_ups,
     parse_usb_jobs,
@@ -58,6 +60,7 @@ from custom_components.asustor.aioasustor.adm import (
 from tests.payloads import (
     APPS,
     BASE,
+    DATASYNC,
     DISKS,
     HOST,
     LOGIN,
@@ -81,6 +84,12 @@ FIRMWARE_KEY = (
     "get",
     "settings/firmwarestatus.cgi",
     "act=get_new_adm_info_from_remote_server",
+)
+APPS_KEY = ("post", "appCentral/appcentral.cgi", "act=list-installed")
+DATASYNC_KEY = (
+    "post",
+    "/apps/datasync-center/datasync_center.cgi",
+    "act=list_connection_status",
 )
 
 
@@ -545,6 +554,78 @@ async def test_fetch_reads_everything(
 
     for _, url, _ in calls(mocker, "sysinfo.cgi"):
         assert url.query["sid"] == SID
+
+
+async def test_fetch_reads_datasync_center(
+    mocker: AiohttpClientMocker, session: aiohttp.ClientSession
+) -> None:
+    register_adm(mocker)
+    data = await make_client(session).async_fetch()
+
+    assert data.sync_connections is not None
+    offsite = data.sync_connections["1"]
+    assert (offsite.name, offsite.service, offsite.status) == (
+        "Offsite photos",
+        "googledrive",
+        "scheduled",
+    )
+    assert offsite.next_sync == NOW + timedelta(hours=1)
+    assert (offsite.last_status, offsite.problem) == ("done", False)
+    dropbox = data.sync_connections["2"]
+    assert dropbox.status == "auth_failed"
+    assert (dropbox.unsynced_files, dropbox.failed_files) == (12, 1)
+    assert dropbox.next_sync is None
+    assert dropbox.problem is True
+
+    # DataSync Center serves its API under /apps, not /portal/apis.
+    ((_, url, _),) = calls(mocker, "datasync_center.cgi", "list_connection_status")
+    assert url.path == "/apps/datasync-center/datasync_center.cgi"
+    assert url.query["sid"] == SID
+
+
+@pytest.mark.parametrize(
+    "items",
+    [
+        [item for item in APPS["items"] if item["package"] != "datasync-center"],
+        [
+            {**item, "enabled": False} if item["package"] == "datasync-center" else item
+            for item in APPS["items"]
+        ],
+    ],
+    ids=["not installed", "turned off"],
+)
+async def test_datasync_center_is_only_asked_while_running(
+    mocker: AiohttpClientMocker,
+    session: aiohttp.ClientSession,
+    items: list[dict[str, Any]],
+) -> None:
+    register_adm(
+        mocker, {APPS_KEY: reply(side_effect=answer({**APPS, "items": items}))}
+    )
+    data = await make_client(session).async_fetch()
+    assert data.sync_connections is None
+    assert not calls(mocker, "datasync_center.cgi")
+
+
+async def test_datasync_center_failure_keeps_the_last_reading(
+    mocker: AiohttpClientMocker, session: aiohttp.ClientSession
+) -> None:
+    register_adm(
+        mocker,
+        {
+            DATASYNC_KEY: reply(
+                side_effect=sequence(DATASYNC, {"success": False, "error_code": 5302})
+            )
+        },
+    )
+    client = make_client(session)
+    with patch.object(adm_module, "monotonic", return_value=1000.0):
+        await client.async_fetch()
+    with patch.object(adm_module, "monotonic", return_value=1030.0):
+        data = await client.async_fetch()
+    assert len(calls(mocker, "datasync_center.cgi")) == 2  # every poll
+    assert data.sync_connections is not None
+    assert set(data.sync_connections) == {"1", "2"}
 
 
 async def test_fetch_survives_missing_parts(
@@ -1155,6 +1236,71 @@ def test_text_jobs_skip_nameless_and_bad_times() -> None:
     assert list(jobs) == ["rsync_x"]
     assert jobs["rsync_x"].last_run is None
     assert jobs["rsync_x"].next_run is None
+
+
+def test_parse_sync_connections() -> None:
+    payload = {
+        "success": True,
+        "list": [
+            {"connection_name": "No id"},
+            {"connection_id": "7", "status": "Syncing", "schedule_status": None},
+            {
+                "connection_id": 8,
+                "status": "done",
+                "schedule_status": {"next_time": 1, "last_status": "done"},
+                "failed_list": "not a list",
+                "unsync_files": "3",
+            },
+            {"connection_id": 9, "status": "scheduled", "schedule_status": "?"},
+        ],
+    }
+    connections = parse_sync_connections(payload)
+    assert list(connections) == ["7", "8", "9"]
+    syncing = connections["7"]
+    assert (syncing.name, syncing.status, syncing.problem) == ("7", "syncing", False)
+    done = connections["8"]
+    # Only a scheduled connection's schedule means anything.
+    assert (done.next_sync, done.last_status) == (None, None)
+    assert (done.failed_files, done.unsynced_files) == (None, 3)
+    scheduled = connections["9"]
+    assert (scheduled.next_sync, scheduled.last_status) == (None, None)
+    assert parse_sync_connections({"success": True}) == {}
+
+
+@pytest.mark.parametrize(
+    ("connection", "problem"),
+    [
+        (SyncConnection(key="1", name="a"), None),
+        (SyncConnection(key="1", name="a", status="done"), False),
+        (SyncConnection(key="1", name="a", status="syncing"), False),
+        (SyncConnection(key="1", name="a", status="pause"), False),
+        (SyncConnection(key="1", name="a", status="remote_no_space"), True),
+        (SyncConnection(key="1", name="a", status="disconnected"), True),
+        (SyncConnection(key="1", name="a", status="scheduled"), None),
+        (
+            SyncConnection(key="1", name="a", status="scheduled", last_status="done"),
+            False,
+        ),
+        (
+            SyncConnection(
+                key="1", name="a", status="scheduled", last_status="auth_failed"
+            ),
+            True,
+        ),
+        (SyncConnection(key="1", name="a", status="done", task_error=True), True),
+        (SyncConnection(key="1", name="a", status="done", failed_files=2), True),
+        (
+            SyncConnection(
+                key="1", name="a", status="done", task_error=False, failed_files=0
+            ),
+            False,
+        ),
+    ],
+)
+def test_sync_connection_problem(
+    connection: SyncConnection, problem: bool | None
+) -> None:
+    assert connection.problem is problem
 
 
 @pytest.mark.parametrize(

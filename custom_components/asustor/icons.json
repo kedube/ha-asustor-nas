@@ -1,6 +1,12 @@
 {
   "entity": {
     "binary_sensor": {
+      "datasync_problem": {
+        "default": "mdi:cloud-check",
+        "state": {
+          "on": "mdi:cloud-alert"
+        }
+      },
       "disk_problem": {
         "default": "mdi:harddisk",
         "state": {
@@ -58,6 +64,28 @@
       "cpu_usage": {
         "default": "mdi:cpu-64-bit"
       },
+      "datasync_next_sync": {
+        "default": "mdi:calendar-clock"
+      },
+      "datasync_status": {
+        "default": "mdi:cloud-sync",
+        "state": {
+          "done": "mdi:cloud-check",
+          "pause": "mdi:cloud-cancel",
+          "scheduled": "mdi:cloud-clock",
+          "auth_failed": "mdi:cloud-lock",
+          "lost_local_folder": "mdi:cloud-alert",
+          "lost_remote_folder": "mdi:cloud-alert",
+          "local_no_space": "mdi:cloud-alert",
+          "remote_no_space": "mdi:cloud-alert",
+          "disconnected": "mdi:cloud-off-outline",
+          "ezsync_volume_failed": "mdi:cloud-alert",
+          "dropbox_invalid_root": "mdi:cloud-alert"
+        }
+      },
+      "datasync_unsynced_files": {
+        "default": "mdi:file-sync-outline"
+      },
       "disk_life_left": {
         "default": "mdi:battery-heart-variant"
       },
@@ -98,6 +126,12 @@
       },
       "network_link_speed": {
         "default": "mdi:speedometer"
+      },
+      "network_received": {
+        "default": "mdi:download-network-outline"
+      },
+      "network_sent": {
+        "default": "mdi:upload-network-outline"
       },
       "network_upload": {
         "default": "mdi:upload-network"

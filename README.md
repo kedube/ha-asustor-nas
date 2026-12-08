@@ -2,8 +2,8 @@
 
 A Home Assistant integration for ASUSTOR NAS devices running ADM. It shows
 the health and load of each NAS (CPU, memory, temperatures, fans, drives,
-volumes, network ports, UPS) and the state of its apps and backup jobs, and
-tells you when ADM or an app has an update. From Home Assistant you can
+volumes, network ports, UPS), the state of its apps, backup jobs and
+DataSync Center syncs, and tells you when ADM or an app has an update. From Home Assistant you can
 restart, shut down, sleep or wake the NAS, turn apps on and off, and install
 updates.
 
@@ -22,9 +22,17 @@ sensors working.
 
 ## What you get
 
-Each NAS becomes a device, and each drive becomes a device of its own,
-linked to the NAS. Entities marked *disabled by default* are created
-disabled: enable them on the device page if you want them.
+Each NAS becomes a device named after its host name, and each drive
+becomes a device of its own, linked to the NAS. Entities marked *disabled
+by default* are created disabled: enable them on the device page if you
+want them.
+
+Version 0.01 could not read host names, so a NAS added with it is named
+after its address. When the integration next starts, it renames such a NAS
+after its host name and moves the entity IDs that start with the address,
+for example from `sensor.192_168_1_50_cpu_usage` to `sensor.mynas_cpu_usage`.
+Update automations and dashboards that use the old IDs. Names you chose
+yourself are kept.
 
 ### NAS
 
@@ -33,11 +41,17 @@ disabled: enable them on the device page if you want them.
 | CPU usage | A usage sensor per CPU core too, disabled by default |
 | Memory usage | |
 | Installed memory | Diagnostic, disabled by default |
-| CPU temperature, System temperature | |
+| CPU temperature, System temperature | Diagnostic |
 | Network chip temperature | Diagnostic, on models that report it |
 | Fan *N* speed | One per fan |
 | Last boot | Diagnostic |
 | UPS battery, UPS runtime, UPS on battery | Only when the NAS has a UPS set up |
+
+Temperatures, the drives' too, are diagnostic entities, so Home Assistant
+does not expose them to voice assistants. Versions up to 0.03 did not mark
+them, so Home Assistant exposed them as it does any temperature sensor. If
+yours were exposed, turn that off under **Settings > Voice assistants >
+Expose**: Home Assistant keeps an entity's exposure once set.
 
 ### Volumes
 
@@ -63,7 +77,7 @@ entities:
 
 | Entity | Notes |
 | --- | --- |
-| Temperature | |
+| Temperature | Diagnostic |
 | Status | |
 | S.M.A.R.T. status | Only for drives that report a S.M.A.R.T. verdict to ADM |
 | Drive problem | On for a failed S.M.A.R.T. check, an NVMe drive's critical warning, a faulty drive, bad blocks or a drive error |
@@ -76,10 +90,11 @@ entities:
 | Entity | Notes |
 | --- | --- |
 | *Port* download, *Port* upload | Throughput |
+| *Port* data received, *Port* data sent | Totals since the NAS started, for long-term statistics such as monthly traffic. Need SNMP: ADM only reports throughput |
 | *Port* link | Diagnostic |
 | *Port* link speed | Diagnostic, disabled by default |
 
-### Apps and backup jobs
+### Apps, backup jobs and DataSync Center
 
 | Entity | Notes |
 | --- | --- |
@@ -88,9 +103,16 @@ entities:
 | Backup *job* | Finished, finished with warnings, failed, running, aborted or never run |
 | Backup *job* last run | |
 | Backup *job* next run | Disabled by default |
+| DataSync *connection* | Up to date, syncing, paused, scheduled, or what stops it: disconnected, authorization revoked or expired, a folder missing, storage full |
+| DataSync *connection* problem | On when the sync cannot go on, when a task did not complete, or when files failed to sync. For a scheduled sync, it follows the last run |
+| DataSync *connection* files not synced | |
+| DataSync *connection* next sync | Scheduled syncs only. Disabled by default |
 
 Backup jobs are the NAS's internal backup, remote sync (Rsync) and USB
-backup jobs.
+backup jobs. DataSync Center is ASUSTOR's app for syncing folders with
+cloud services such as Google Drive, Dropbox and OneDrive. While it is
+installed and on, each of its connections (one per linked cloud account)
+gets the DataSync entities.
 
 ### Controls
 
@@ -109,7 +131,10 @@ If ADM stops answering and SNMP is on, the system, drive, volume, network
 and UPS readings keep updating over SNMP. Apps, backup jobs, updates and
 all controls except Wake need ADM. SNMP only stands in for the drives,
 volumes and ports ADM has reported since Home Assistant started: it names
-them differently, and ADM's answer is how it knows which is which.
+them differently, and ADM's answer is how it knows which is which. When SNMP
+has stood in for ADM, or for part of it, for more than 5 minutes, a repair
+under **Settings > System > Repairs** says so. It goes away by itself once
+ADM answers again.
 
 ## Requirements
 
@@ -226,6 +251,7 @@ and SNMP are read at the same time.
 
 - Apps and backup jobs are read every 5 minutes, and on every poll while an
   app installs or a backup job runs.
+- DataSync Center is read on every poll.
 - The S.M.A.R.T. logs of NVMe drives, which hold their wear, data written
   and critical warning, are read every 5 minutes. Other drives' logs are
   not read, because reading S.M.A.R.T. can wake a hard disk that has spun
@@ -234,6 +260,9 @@ and SNMP are read at the same time.
 - ADM reports network throughput directly. Over SNMP alone it is worked out
   from the byte counters between two polls, so it shows after the second
   poll.
+- The data received and sent totals are SNMP's byte counters, which start
+  again from zero when the NAS restarts. Home Assistant's long-term
+  statistics allow for that.
 
 ## Known limitations
 
@@ -269,6 +298,12 @@ and SNMP are read at the same time.
   address, then use **Reconfigure** on the integration.
 - **SNMP readings missing**: check SNMP is on in ADM and the community or
   SNMPv3 settings match exactly.
+- **Repair "read over SNMP because ADM is not answering"**: open ADM in a
+  browser at the address and port the integration uses. If ADM works there
+  and the repair started after an ADM update, the update may have changed
+  ADM's web interface: look for a newer version of this integration, or
+  open an issue with the diagnostics. Home Assistant's log names the
+  readings SNMP stands in for and ADM's last error.
 
 Download diagnostics from the device page when you open an issue: they
 leave out passwords, the sign-in token, serial numbers, MAC and IP

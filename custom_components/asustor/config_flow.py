@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
-import ipaddress
 import logging
 from typing import Any, override
 
@@ -59,7 +58,7 @@ from .aioasustor import (
     create_snmp_engine,
     parse_txt_records,
 )
-from .client import create_adm_client, snmp_credentials
+from .client import create_adm_client, is_ip_address, snmp_credentials
 from .const import (
     CONF_OTP,
     CONF_PASSPORT,
@@ -179,14 +178,6 @@ def _clean_host(value: str) -> str:
         except ValueError:
             return text
     return text.rstrip("/")
-
-
-def _is_ip(value: Any) -> bool:
-    try:
-        ipaddress.ip_address(str(value))
-    except ValueError:
-        return False
-    return True
 
 
 class AsustorConfigFlow(ConfigFlow, domain=DOMAIN):
@@ -415,7 +406,7 @@ def _host_update(entry: ConfigEntry, host: str) -> dict[str, Any] | None:
     has stopped working is replaced.
     """
     current = entry.data.get(CONF_HOST)
-    if current == host or not _is_ip(current):
+    if current == host or not is_ip_address(current):
         return None
     coordinator = getattr(entry, "runtime_data", None)
     if (
