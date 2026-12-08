@@ -1,5 +1,13 @@
 # Asustor NAS for Home Assistant
 
+[![HACS Custom](https://img.shields.io/badge/HACS-Custom-41BDF5.svg)](https://hacs.xyz)
+[![GitHub release](https://img.shields.io/github/v/release/kedube/ha-asustor-nas)](https://github.com/kedube/ha-asustor-nas/releases)
+[![CI](https://github.com/kedube/ha-asustor-nas/actions/workflows/ci.yml/badge.svg)](https://github.com/kedube/ha-asustor-nas/actions/workflows/ci.yml)
+![Home Assistant 2026.10+](https://img.shields.io/badge/Home%20Assistant-2026.10%2B-41BDF5.svg)
+[![License](https://img.shields.io/github/license/kedube/ha-asustor-nas)](https://github.com/kedube/ha-asustor-nas/blob/main/LICENSE)
+
+![The Asustor NAS panel in Home Assistant, on a desktop in the light theme and on a phone in the dark theme](https://raw.githubusercontent.com/kedube/ha-asustor-nas/main/docs/images/hero.png)
+
 A Home Assistant integration for ASUSTOR NAS devices running ADM. It shows
 the health and load of each NAS (CPU, memory, temperatures, fans, drives,
 volumes, network ports, UPS), the state of its apps, backup jobs and
@@ -160,6 +168,8 @@ a page for each part of the NAS:
 - **Apps**: installed apps and their updates. Start and stop apps here.
 - **Backup and sync**: backup jobs and DataSync Center connections.
 
+![The panel's Storage page, a drive's page, the hardware monitor and the Apps page, in the light and dark themes](https://raw.githubusercontent.com/kedube/ha-asustor-nas/main/docs/images/panel.png)
+
 The panel shows entity states, so units and number formats follow your
 settings, and it acts through the entities. App switches and the Sleep
 button are disabled at first: select one in the panel to open its entity,
@@ -183,6 +193,8 @@ pressing issue. It loads with the integration, so there is no resource to
 add: pick it in a dashboard's card picker. Select a part of the card to
 open the matching page of the panel, or the entity's dialog when the panel
 does not show the NAS.
+
+![The card for a healthy NAS in the light theme and for a NAS with problems in the dark theme, each also with only its drive bays](https://raw.githubusercontent.com/kedube/ha-asustor-nas/main/docs/images/card.png)
 
 The card's editor has these options; in YAML:
 
@@ -248,10 +260,29 @@ translation has all of English's strings, with the same placeholders.
 
 ### HACS (recommended)
 
-1. In HACS, open the menu (three dots) and choose **Custom repositories**.
-2. Add `https://github.com/kedube/ha-asustor-nas` with the type
-   **Integration**.
-3. Find **Asustor NAS** in HACS, download it, and restart Home Assistant.
+1. In Home Assistant, open **HACS**.
+2. Search for **Asustor NAS**, open it and select **Download**. If HACS
+   doesn't find it, add it as a [custom repository](#hacs-custom-repository)
+   first.
+3. Restart Home Assistant.
+4. [Add the integration](#setup).
+
+Or use this button to open Asustor NAS in HACS on your Home Assistant. If
+HACS doesn't know it yet, it offers to add it for you:
+
+[![Open your Home Assistant instance and open this repository inside HACS.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=kedube&repository=ha-asustor-nas&category=integration)
+
+### HACS custom repository
+
+Until Asustor NAS is in the HACS default list, HACS finds it only after you
+add this repository:
+
+1. In HACS, open the menu (⋮) in the top right corner and choose **Custom
+   repositories**.
+2. Enter `https://github.com/kedube/ha-asustor-nas` as the repository, choose
+   **Integration** as the type, and select **Add**.
+3. Close the dialog, then search for **Asustor NAS** and download it as
+   above.
 
 ### Manual
 
@@ -455,6 +486,14 @@ address `?theme=light` or `?theme=dark`, `&issues` for a NAS with
 problems, `&narrow` for the phone layout, `&user` to see it as a user who
 is not an administrator, `&still` to hold the readings still, and
 `&lang=de` (or another language's code) to see it in another language.
+
+The images in this README, in `docs/images/`, are screenshots of the demo
+page. After changing the panel or card, make them again with
+`npm run readme-images` in `frontend/`. It needs Google Chrome or
+Chromium (set `CHROME` to its path if it is not found) and the
+[Overpass](https://overpassfont.org) font. The README links the images
+by their full address on GitHub, because HACS shows the README without
+the files beside it, so a new image shows once it is on `main`.
 
 The client library lives in `custom_components/asustor/aioasustor/` and has
 no Home Assistant imports, so it can be published to PyPI on its own later,

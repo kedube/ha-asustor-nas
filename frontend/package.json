@@ -9,7 +9,8 @@
     "watch": "node build.mjs --watch",
     "check": "tsc --noEmit -p .",
     "test": "node --test \"test/**/*.test.ts\"",
-    "demo": "node build.mjs --demo"
+    "demo": "node build.mjs --demo",
+    "readme-images": "node readme-images.mjs"
   },
   "dependencies": {
     "lit": "3.3.3"
