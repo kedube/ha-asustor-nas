@@ -1,0 +1,423 @@
+{
+  "config": {
+    "flow_title": "{name}",
+    "step": {
+      "user": {
+        "description": "使用管理員群組中的帳號連線至 NAS 的 ADM 網頁介面。",
+        "data": {
+          "host": "主機端",
+          "port": "通訊埠",
+          "ssl": "使用 HTTPS",
+          "verify_ssl": "驗證 TLS 憑證",
+          "username": "使用者名稱",
+          "password": "密碼"
+        },
+        "data_description": {
+          "host": "NAS 的主機名稱或 IP 位址。",
+          "port": "ADM 網頁介面的通訊埠：除非曾經變更，否則 HTTPS 為 8001，HTTP 為 8000。",
+          "ssl": "透過 HTTPS 連線。僅在 ADM 只提供一般 HTTP 時才關閉此選項。",
+          "verify_ssl": "除非已自行安裝憑證，否則 ADM 使用的是自我簽署憑證，因此預設為關閉。",
+          "username": "管理員群組中的 ADM 帳號。",
+          "password": "此帳號的密碼。"
+        }
+      },
+      "two_factor": {
+        "title": "兩步驟驗證",
+        "description": "此帳號使用兩步驟驗證。請輸入驗證器應用程式中目前顯示的驗證碼。Home Assistant 會保留 ADM 的登入權杖，因此之後不需要再次輸入驗證碼。",
+        "data": {
+          "otp": "驗證碼"
+        },
+        "data_description": {
+          "otp": "驗證器應用程式中的 6 位數驗證碼。"
+        }
+      },
+      "zeroconf_confirm": {
+        "description": "Home Assistant 在 {host} 發現了 {name}。請使用 ADM 管理員群組中的帳號登入以進行設定。",
+        "data": {
+          "username": "使用者名稱",
+          "password": "密碼"
+        },
+        "data_description": {
+          "username": "管理員群組中的 ADM 帳號。",
+          "password": "此帳號的密碼。"
+        }
+      },
+      "reauth_confirm": {
+        "title": "重新登入 {name}",
+        "description": "ADM 已不再接受 {name} 所儲存的登入資訊。請重新輸入此帳號的密碼。",
+        "data": {
+          "username": "使用者名稱",
+          "password": "密碼"
+        },
+        "data_description": {
+          "username": "管理員群組中的 ADM 帳號。",
+          "password": "此帳號的密碼。"
+        }
+      },
+      "reconfigure": {
+        "description": "變更 Home Assistant 連線至 NAS 的方式。",
+        "data": {
+          "host": "主機端",
+          "port": "通訊埠",
+          "ssl": "使用 HTTPS",
+          "verify_ssl": "驗證 TLS 憑證"
+        },
+        "data_description": {
+          "host": "NAS 的主機名稱或 IP 位址。",
+          "port": "ADM 網頁介面的通訊埠：除非曾經變更，否則 HTTPS 為 8001，HTTP 為 8000。",
+          "ssl": "透過 HTTPS 連線。僅在 ADM 只提供一般 HTTP 時才關閉此選項。",
+          "verify_ssl": "除非已自行安裝憑證，否則 ADM 使用的是自我簽署憑證，因此預設為關閉。"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "連線失敗。請檢查主機端、通訊埠與 HTTPS 設定。多次登入失敗後，ADM Defender 可能會暫時封鎖此位址。",
+      "invalid_auth": "使用者名稱或密碼無效。",
+      "invalid_code": "ADM 未接受此驗證碼。驗證碼每 30 秒更換一次，請輸入目前的驗證碼。",
+      "not_admin": "此帳號不屬於 ADM 的管理員群組。",
+      "invalid_response": "裝置有回應，但看起來不是執行 ADM 的 ASUSTOR NAS。",
+      "unknown": "未預期錯誤"
+    },
+    "abort": {
+      "already_configured": "裝置已經設定完成",
+      "already_in_progress": "設定已經進行中。請先完成現有設定，然後再重新開始。",
+      "reauth_successful": "重新認證成功",
+      "reconfigure_successful": "重新設定成功",
+      "wrong_device": "此位址屬於另一台 NAS，而非此處已設定的 NAS。",
+      "not_asustor": "探索到的裝置未將自身識別為 ASUSTOR NAS。"
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "data": {
+          "sidebar_panel": "在側邊欄面板中顯示"
+        },
+        "data_description": {
+          "sidebar_panel": "在側邊欄的 Asustor NAS 面板中列出此 NAS，此面板僅管理員可見。當面板中沒有任何 NAS 時，面板會從側邊欄中移除。無論是否開啟，儀表板卡片皆可正常使用。"
+        },
+        "sections": {
+          "snmp": {
+            "name": "SNMP",
+            "description": "可選擇同時透過 SNMP 讀取 NAS。若 ADM 網頁介面停止回應，感測器將繼續透過 SNMP 更新。請先在 ADM 的「服務」中啟用 SNMP。",
+            "data": {
+              "snmp_enabled": "同時透過 SNMP 讀取 NAS",
+              "snmp_version": "SNMP 版本",
+              "snmp_port": "SNMP 通訊埠"
+            },
+            "data_description": {
+              "snmp_enabled": "除非已在 ADM 中啟用 SNMP，否則請保持關閉。",
+              "snmp_version": "在 ADM 中設定的版本。SNMPv3 是安全的選擇。",
+              "snmp_port": "SNMP 代理程式的 UDP 通訊埠，預設為 161。"
+            }
+          }
+        }
+      },
+      "snmp_community": {
+        "title": "SNMPv1 與 v2c",
+        "data": {
+          "snmp_community": "社群名稱"
+        },
+        "data_description": {
+          "snmp_community": "在 ADM 中設定的唯讀社群名稱。"
+        }
+      },
+      "snmp_v3": {
+        "title": "SNMPv3",
+        "data": {
+          "snmp_username": "使用者名稱",
+          "snmp_auth_protocol": "驗證通訊協定",
+          "snmp_auth_key": "驗證密碼",
+          "snmp_priv_protocol": "加密通訊協定",
+          "snmp_priv_key": "加密密碼"
+        },
+        "data_description": {
+          "snmp_username": "在 ADM 中設定的 SNMPv3 使用者。",
+          "snmp_auth_protocol": "請求的簽署方式。",
+          "snmp_auth_key": "在 ADM 中設定的 SNMPv3 密碼。",
+          "snmp_priv_protocol": "請求的加密方式。",
+          "snmp_priv_key": "加密密碼，通常與驗證密碼相同。"
+        }
+      }
+    },
+    "error": {
+      "snmp_cannot_connect": "NAS 未透過 SNMP 回應。請確認已在 ADM 中啟用 SNMP，且版本與驗證資訊相符。",
+      "snmp_no_serial": "裝置已透過 SNMP 回應，但未回報 ASUSTOR 序號。",
+      "snmp_wrong_device": "此位址上透過 SNMP 回應的是另一台 NAS。"
+    }
+  },
+  "selector": {
+    "snmp_version": {
+      "options": {
+        "v1": "SNMPv1",
+        "v2c": "SNMPv2c",
+        "v3": "SNMPv3"
+      }
+    },
+    "snmp_auth_protocol": {
+      "options": {
+        "none": "無",
+        "md5": "MD5",
+        "sha": "SHA",
+        "sha256": "SHA-256"
+      }
+    },
+    "snmp_priv_protocol": {
+      "options": {
+        "none": "無",
+        "des": "DES",
+        "aes": "AES"
+      }
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "datasync_problem": {
+        "name": "DataSync {connection} 問題"
+      },
+      "disk_problem": {
+        "name": "硬碟問題"
+      },
+      "network_link": {
+        "name": "{port} 連結"
+      },
+      "ups_on_battery": {
+        "name": "UPS 電池供電"
+      },
+      "volume_degraded": {
+        "name": "{volume} 問題"
+      }
+    },
+    "button": {
+      "shutdown": {
+        "name": "關機"
+      },
+      "sleep": {
+        "name": "睡眠"
+      },
+      "wake": {
+        "name": "喚醒"
+      }
+    },
+    "sensor": {
+      "backup_last_run": {
+        "name": "備份 {job} 上次執行"
+      },
+      "backup_next_run": {
+        "name": "備份 {job} 下次執行"
+      },
+      "backup_status": {
+        "name": "備份 {job}",
+        "state": {
+          "finished": "已完成",
+          "warning": "已完成但有警告",
+          "failed": "失敗",
+          "running": "執行中",
+          "aborted": "已中止",
+          "never_run": "從未執行"
+        }
+      },
+      "cpu_core_usage": {
+        "name": "CPU 核心 {core} 使用率"
+      },
+      "cpu_temperature": {
+        "name": "CPU 溫度"
+      },
+      "cpu_usage": {
+        "name": "CPU 使用率"
+      },
+      "datasync_next_sync": {
+        "name": "DataSync {connection} 下次同步"
+      },
+      "datasync_status": {
+        "name": "DataSync {connection}",
+        "state": {
+          "done": "已是最新",
+          "syncing": "同步中",
+          "pause": "已暫停",
+          "scheduled": "已排程",
+          "auth_failed": "授權已撤銷或已過期",
+          "lost_local_folder": "找不到本機資料夾",
+          "lost_remote_folder": "找不到遠端資料夾",
+          "local_no_space": "本機儲存空間已滿",
+          "remote_no_space": "遠端儲存空間已滿",
+          "disconnected": "已斷線",
+          "ezsync_volume_failed": "NAS 磁碟區無法使用",
+          "dropbox_invalid_root": "Dropbox 帳號類型已變更"
+        }
+      },
+      "datasync_unsynced_files": {
+        "name": "DataSync {connection} 未同步檔案"
+      },
+      "disk_life_left": {
+        "name": "剩餘壽命"
+      },
+      "disk_size": {
+        "name": "容量"
+      },
+      "disk_smart_status": {
+        "name": "S.M.A.R.T. 狀態",
+        "state": {
+          "healthy": "健康",
+          "normal": "正常",
+          "risky": "有風險",
+          "dangerous": "危險",
+          "bad": "不良"
+        }
+      },
+      "disk_status": {
+        "name": "狀態",
+        "state": {
+          "good": "良好",
+          "normal": "正常",
+          "idle": "閒置",
+          "sync": "已同步",
+          "spare": "熱備援",
+          "waiting": "等待中",
+          "rebuilding": "重建中",
+          "fsiniting": "正在建立檔案系統",
+          "inactive": "未啟動",
+          "abnormal": "異常",
+          "faulty": "故障",
+          "faulty_spare": "熱備援故障",
+          "faulty_spare_rebuilding": "熱備援故障，重建中",
+          "removed": "已移除"
+        }
+      },
+      "disk_temperature": {
+        "name": "溫度"
+      },
+      "disk_written": {
+        "name": "資料寫入量"
+      },
+      "fan_speed": {
+        "name": "風扇 {fan} 轉速"
+      },
+      "lan_chip_temperature": {
+        "name": "網路晶片溫度"
+      },
+      "last_boot": {
+        "name": "上次開機"
+      },
+      "memory_total": {
+        "name": "已安裝記憶體"
+      },
+      "memory_usage": {
+        "name": "記憶體使用率"
+      },
+      "network_download": {
+        "name": "{port} 下載"
+      },
+      "network_link_speed": {
+        "name": "{port} 連結速度"
+      },
+      "network_received": {
+        "name": "{port} 接收資料量"
+      },
+      "network_sent": {
+        "name": "{port} 傳送資料量"
+      },
+      "network_upload": {
+        "name": "{port} 上傳"
+      },
+      "system_temperature": {
+        "name": "系統溫度"
+      },
+      "ups_battery": {
+        "name": "UPS 電池電量"
+      },
+      "ups_runtime": {
+        "name": "UPS 續航時間"
+      },
+      "volume_file_system": {
+        "name": "{volume} 檔案系統"
+      },
+      "volume_free": {
+        "name": "{volume} 可用空間"
+      },
+      "volume_raid_level": {
+        "name": "{volume} RAID 等級"
+      },
+      "volume_status": {
+        "name": "{volume} 狀態",
+        "state": {
+          "healthy": "健康",
+          "clean": "完好",
+          "active": "作用中",
+          "checking": "檢查中",
+          "resyncing": "重新同步中",
+          "rebuilding": "重建中",
+          "recovering": "復原中",
+          "reshaping": "重塑中",
+          "appending": "正在新增硬碟",
+          "migrating": "遷移中",
+          "fsexpanding": "正在擴充檔案系統",
+          "fsiniting": "正在建立檔案系統",
+          "creating": "建立中",
+          "degraded": "已降級",
+          "failed": "已失效",
+          "inactive": "未啟動",
+          "locked": "已鎖定",
+          "protected": "受保護",
+          "removed": "已移除",
+          "corrupted": "已損毀"
+        }
+      },
+      "volume_sync_progress": {
+        "name": "{volume} 同步進度"
+      },
+      "volume_total": {
+        "name": "{volume} 容量"
+      },
+      "volume_used": {
+        "name": "{volume} 已使用空間"
+      },
+      "volume_used_percent": {
+        "name": "{volume} 使用率"
+      }
+    },
+    "switch": {
+      "app": {
+        "name": "{app}"
+      }
+    },
+    "update": {
+      "app_update": {
+        "name": "{app} 更新"
+      },
+      "firmware": {
+        "name": "ADM"
+      }
+    }
+  },
+  "exceptions": {
+    "action_failed": {
+      "message": "NAS 無法執行此操作：{error}"
+    },
+    "adm_required": {
+      "message": "此操作需要 ADM 網頁介面，但尚未設定。"
+    },
+    "invalid_auth": {
+      "message": "ADM 已不再接受所儲存的登入資訊。"
+    },
+    "nas_busy": {
+      "message": "NAS 忙碌中（{task}），不可中斷。請待完成後再試一次。"
+    },
+    "update_failed": {
+      "message": "讀取 NAS 失敗：{error}"
+    },
+    "wrong_device": {
+      "message": "此位址應為 NAS {expected}，但找到的是 {found}。"
+    }
+  },
+  "issues": {
+    "wrong_device": {
+      "title": "{title} 的回應來自另一台 NAS",
+      "description": "{title} 的位址現在屬於序號為 {found} 的 NAS，而非 {expected}。請使用整合的重新設定選項變更位址，或刪除此 NAS 後重新新增。"
+    },
+    "snmp_fallback": {
+      "title": "ADM 沒有回應，正透過 SNMP 讀取 {title}",
+      "description": "ADM 網頁介面已超過 5 分鐘未回應 Home Assistant 對 {title} 發出的部分或全部請求，因此改由 SNMP 代替。在 ADM 恢復回應之前，僅由 ADM 提供的功能（例如應用程式、備份工作與韌體更新）以及按鈕與開關可能無法使用。\n\nADM 可能正在重新啟動或忙碌中。若此問題是在 ADM 更新後開始出現，可能是該更新變更了 ADM 的網頁介面：請檢查此整合是否有更新版本。Home Assistant 的日誌會記錄 SNMP 代替了哪些讀數，以及 ADM 最後一次的錯誤。ADM 恢復回應後，此訊息會自動消失。"
+    }
+  }
+}

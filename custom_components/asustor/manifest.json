@@ -1,6 +1,12 @@
 {
   "domain": "asustor",
   "name": "Asustor NAS",
+  "after_dependencies": [
+    "frontend",
+    "http",
+    "panel_custom",
+    "websocket_api"
+  ],
   "categories": [
     "computers_network.nas_servers"
   ],

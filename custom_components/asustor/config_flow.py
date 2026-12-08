@@ -29,6 +29,7 @@ from homeassistant.const import (
     CONF_VERIFY_SSL,
 )
 from homeassistant.core import callback
+from homeassistant.data_entry_flow import section
 from homeassistant.helpers.selector import (
     BooleanSelector,
     NumberSelector,
@@ -62,6 +63,7 @@ from .client import create_adm_client, is_ip_address, snmp_credentials
 from .const import (
     CONF_OTP,
     CONF_PASSPORT,
+    CONF_SIDEBAR_PANEL,
     CONF_SNMP_AUTH_KEY,
     CONF_SNMP_AUTH_PROTOCOL,
     CONF_SNMP_COMMUNITY,
@@ -72,6 +74,7 @@ from .const import (
     CONF_SNMP_USERNAME,
     CONF_SNMP_VERSION,
     DEFAULT_HTTPS_PORT,
+    DEFAULT_SIDEBAR_PANEL,
     DEFAULT_SNMP_COMMUNITY,
     DEFAULT_SNMP_PORT,
     DOMAIN,
@@ -121,6 +124,17 @@ SNMP_SCHEMA = probatio.Schema(
             )
         ),
         probatio.Required(CONF_SNMP_PORT, default=DEFAULT_SNMP_PORT): PORT_SELECTOR,
+    }
+)
+# The options' first step: the panel, then SNMP in a section of its own. The
+# options are stored flat, as if there were no section.
+SECTION_SNMP = "snmp"
+OPTIONS_SCHEMA = probatio.Schema(
+    {
+        probatio.Required(
+            CONF_SIDEBAR_PANEL, default=DEFAULT_SIDEBAR_PANEL
+        ): BooleanSelector(),
+        probatio.Required(SECTION_SNMP): section(SNMP_SCHEMA),
     }
 )
 SNMP_COMMUNITY_SCHEMA = probatio.Schema(
@@ -419,7 +433,7 @@ def _host_update(entry: ConfigEntry, host: str) -> dict[str, Any] | None:
 
 
 class AsustorOptionsFlow(OptionsFlowWithReload):
-    """Read the NAS over SNMP too, to keep sensors going if ADM hiccups."""
+    """Show the NAS in the sidebar panel, and read it over SNMP too."""
 
     def __init__(self) -> None:
         """Collect options over up to two steps."""
@@ -428,21 +442,28 @@ class AsustorOptionsFlow(OptionsFlowWithReload):
     async def async_step_init(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
-        """Turn SNMP on or off and pick the version."""
+        """Choose whether the NAS shows in the panel; turn SNMP on or off."""
         if user_input is not None:
+            panel = user_input[CONF_SIDEBAR_PANEL]
+            snmp = user_input[SECTION_SNMP]
             self._options = {
-                **user_input,
-                CONF_SNMP_PORT: int(user_input[CONF_SNMP_PORT]),
+                CONF_SIDEBAR_PANEL: panel,
+                **snmp,
+                CONF_SNMP_PORT: int(snmp[CONF_SNMP_PORT]),
             }
-            if not user_input[CONF_SNMP_ENABLED]:
-                return self.async_create_entry(data={CONF_SNMP_ENABLED: False})
-            if user_input[CONF_SNMP_VERSION] == SnmpVersion.V3:
+            if not snmp[CONF_SNMP_ENABLED]:
+                # Forget the SNMP settings with SNMP.
+                return self.async_create_entry(
+                    data={CONF_SIDEBAR_PANEL: panel, CONF_SNMP_ENABLED: False}
+                )
+            if snmp[CONF_SNMP_VERSION] == SnmpVersion.V3:
                 return await self.async_step_snmp_v3()
             return await self.async_step_snmp_community()
+        options = dict(self.config_entry.options)
         return self.async_show_form(
             step_id="init",
             data_schema=self.add_suggested_values_to_schema(
-                SNMP_SCHEMA, dict(self.config_entry.options)
+                OPTIONS_SCHEMA, {**options, SECTION_SNMP: options}
             ),
         )
 

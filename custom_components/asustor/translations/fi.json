@@ -1,0 +1,423 @@
+{
+  "config": {
+    "flow_title": "{name}",
+    "step": {
+      "user": {
+        "description": "Yhdistä NAS-laitteen ADM-verkkokäyttöliittymään tilillä, joka kuuluu järjestelmänvalvojien ryhmään.",
+        "data": {
+          "host": "Palvelin",
+          "port": "Portti",
+          "ssl": "Käytä HTTPS:ää",
+          "verify_ssl": "Tarkista TLS-varmenne",
+          "username": "Käyttäjätunnus",
+          "password": "Salasana"
+        },
+        "data_description": {
+          "host": "NAS-laitteen isäntänimi tai IP-osoite.",
+          "port": "ADM:n verkkokäyttöliittymän portti: HTTPS:lle 8001 tai HTTP:lle 8000, ellet ole muuttanut sitä.",
+          "ssl": "Yhdistä HTTPS:n kautta. Poista tämä käytöstä vain, jos ADM käyttää pelkkää HTTP:tä.",
+          "verify_ssl": "ADM käyttää itse allekirjoitettua varmennetta, ellet ole asentanut omaa, joten tämä on oletuksena pois päältä.",
+          "username": "ADM-tili, joka kuuluu järjestelmänvalvojien ryhmään.",
+          "password": "Tilin salasana."
+        }
+      },
+      "two_factor": {
+        "title": "Kaksivaiheinen vahvistus",
+        "description": "Tällä tilillä on käytössä kaksivaiheinen vahvistus. Anna todennussovelluksesi nykyinen koodi. Home Assistant säilyttää ADM:n kirjautumistunnuksen, joten koodia ei tarvita uudelleen.",
+        "data": {
+          "otp": "Vahvistuskoodi"
+        },
+        "data_description": {
+          "otp": "Todennussovelluksesi näyttämä 6-numeroinen koodi."
+        }
+      },
+      "zeroconf_confirm": {
+        "description": "Home Assistant löysi NAS-laitteen {name} osoitteesta {host}. Määritä se kirjautumalla sisään tilillä, joka kuuluu ADM:n järjestelmänvalvojien ryhmään.",
+        "data": {
+          "username": "Käyttäjätunnus",
+          "password": "Salasana"
+        },
+        "data_description": {
+          "username": "ADM-tili, joka kuuluu järjestelmänvalvojien ryhmään.",
+          "password": "Tilin salasana."
+        }
+      },
+      "reauth_confirm": {
+        "title": "Kirjaudu uudelleen laitteeseen {name}",
+        "description": "ADM ei enää hyväksy laitteen {name} tallennettuja kirjautumistietoja. Anna tilin salasana uudelleen.",
+        "data": {
+          "username": "Käyttäjätunnus",
+          "password": "Salasana"
+        },
+        "data_description": {
+          "username": "ADM-tili, joka kuuluu järjestelmänvalvojien ryhmään.",
+          "password": "Tilin salasana."
+        }
+      },
+      "reconfigure": {
+        "description": "Muuta tapaa, jolla Home Assistant muodostaa yhteyden NAS-laitteeseen.",
+        "data": {
+          "host": "Palvelin",
+          "port": "Portti",
+          "ssl": "Käytä HTTPS:ää",
+          "verify_ssl": "Tarkista TLS-varmenne"
+        },
+        "data_description": {
+          "host": "NAS-laitteen isäntänimi tai IP-osoite.",
+          "port": "ADM:n verkkokäyttöliittymän portti: HTTPS:lle 8001 tai HTTP:lle 8000, ellet ole muuttanut sitä.",
+          "ssl": "Yhdistä HTTPS:n kautta. Poista tämä käytöstä vain, jos ADM käyttää pelkkää HTTP:tä.",
+          "verify_ssl": "ADM käyttää itse allekirjoitettua varmennetta, ellet ole asentanut omaa, joten tämä on oletuksena pois päältä."
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Yhteyden muodostaminen epäonnistui. Tarkista palvelin, portti ja HTTPS-asetus. Useiden epäonnistuneiden kirjautumisten jälkeen ADM Defender voi estää tämän osoitteen joksikin aikaa.",
+      "invalid_auth": "Virheellinen käyttäjätunnus tai salasana.",
+      "invalid_code": "ADM ei hyväksynyt vahvistuskoodia. Koodit vaihtuvat 30 sekunnin välein; kokeile nykyistä koodia.",
+      "not_admin": "Tili ei kuulu ADM:n järjestelmänvalvojien ryhmään.",
+      "invalid_response": "Laite vastasi, mutta ei kuten ADM:ää käyttävä ASUSTOR NAS.",
+      "unknown": "Odottamaton virhe"
+    },
+    "abort": {
+      "already_configured": "Laite on jo määritetty",
+      "already_in_progress": "Määritys on jo käynnissä. Viimeistele nykyinen määritys ennen kuin aloitat uudelleen.",
+      "reauth_successful": "Uudelleentodennus onnistui",
+      "reconfigure_successful": "Uudelleenmääritys onnistui",
+      "wrong_device": "Tämä osoite kuuluu eri NAS-laitteelle kuin tässä määritetty.",
+      "not_asustor": "Löydetty laite ei tunnistanut itseään ASUSTOR NAS -laitteeksi."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "data": {
+          "sidebar_panel": "Näytä sivupalkin paneelissa"
+        },
+        "data_description": {
+          "sidebar_panel": "Näyttää tämän NAS-laitteen sivupalkin Asustor NAS -paneelissa, jonka näkevät vain järjestelmänvalvojat. Paneeli poistuu sivupalkista, kun siinä ei näy yhtään NAS-laitetta. Kojelaudan kortti toimii kummassakin tapauksessa."
+        },
+        "sections": {
+          "snmp": {
+            "name": "SNMP",
+            "description": "Voit halutessasi lukea NAS-laitteen tietoja myös SNMP:n kautta. Jos ADM:n verkkokäyttöliittymä lakkaa vastaamasta, sensorit päivittyvät edelleen SNMP:n kautta. Ota SNMP ensin käyttöön ADM:ssä kohdassa Palvelut.",
+            "data": {
+              "snmp_enabled": "Lue NAS-laitteen tiedot myös SNMP:n kautta",
+              "snmp_version": "SNMP-versio",
+              "snmp_port": "SNMP-portti"
+            },
+            "data_description": {
+              "snmp_enabled": "Jätä tämä pois päältä, ellet ole ottanut SNMP:tä käyttöön ADM:ssä.",
+              "snmp_version": "ADM:ssä määritetty versio. SNMPv3 on turvallinen valinta.",
+              "snmp_port": "SNMP-agentin UDP-portti, oletuksena 161."
+            }
+          }
+        }
+      },
+      "snmp_community": {
+        "title": "SNMPv1 ja v2c",
+        "data": {
+          "snmp_community": "Yhteisö"
+        },
+        "data_description": {
+          "snmp_community": "ADM:ssä määritetty vain luku -yhteisö."
+        }
+      },
+      "snmp_v3": {
+        "title": "SNMPv3",
+        "data": {
+          "snmp_username": "Käyttäjätunnus",
+          "snmp_auth_protocol": "Todennusprotokolla",
+          "snmp_auth_key": "Todennussalasana",
+          "snmp_priv_protocol": "Salausprotokolla",
+          "snmp_priv_key": "Salauksen salasana"
+        },
+        "data_description": {
+          "snmp_username": "ADM:ssä määritetty SNMPv3-käyttäjä.",
+          "snmp_auth_protocol": "Miten pyynnöt allekirjoitetaan.",
+          "snmp_auth_key": "ADM:ssä määritetty SNMPv3-salasana.",
+          "snmp_priv_protocol": "Miten pyynnöt salataan.",
+          "snmp_priv_key": "Salauksen salasana; usein sama kuin todennussalasana."
+        }
+      }
+    },
+    "error": {
+      "snmp_cannot_connect": "NAS-laite ei vastannut SNMP:n kautta. Tarkista, että SNMP on käytössä ADM:ssä ja että versio ja tunnistetiedot täsmäävät.",
+      "snmp_no_serial": "Laite vastasi SNMP:n kautta, mutta ei ilmoittanut ASUSTOR-sarjanumeroa.",
+      "snmp_wrong_device": "Tässä osoitteessa vastasi SNMP:n kautta eri NAS-laite."
+    }
+  },
+  "selector": {
+    "snmp_version": {
+      "options": {
+        "v1": "SNMPv1",
+        "v2c": "SNMPv2c",
+        "v3": "SNMPv3"
+      }
+    },
+    "snmp_auth_protocol": {
+      "options": {
+        "none": "Ei mitään",
+        "md5": "MD5",
+        "sha": "SHA",
+        "sha256": "SHA-256"
+      }
+    },
+    "snmp_priv_protocol": {
+      "options": {
+        "none": "Ei mitään",
+        "des": "DES",
+        "aes": "AES"
+      }
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "datasync_problem": {
+        "name": "DataSync-yhteyden {connection} ongelma"
+      },
+      "disk_problem": {
+        "name": "Levyongelma"
+      },
+      "network_link": {
+        "name": "Portin {port} yhteys"
+      },
+      "ups_on_battery": {
+        "name": "UPS akkuvirralla"
+      },
+      "volume_degraded": {
+        "name": "Taltion {volume} ongelma"
+      }
+    },
+    "button": {
+      "shutdown": {
+        "name": "Sammuta"
+      },
+      "sleep": {
+        "name": "Lepotila"
+      },
+      "wake": {
+        "name": "Herätä"
+      }
+    },
+    "sensor": {
+      "backup_last_run": {
+        "name": "Varmuuskopioinnin {job} viimeisin suoritus"
+      },
+      "backup_next_run": {
+        "name": "Varmuuskopioinnin {job} seuraava suoritus"
+      },
+      "backup_status": {
+        "name": "Varmuuskopiointi {job}",
+        "state": {
+          "finished": "Valmis",
+          "warning": "Valmis varoituksin",
+          "failed": "Epäonnistui",
+          "running": "Käynnissä",
+          "aborted": "Keskeytetty",
+          "never_run": "Ei koskaan suoritettu"
+        }
+      },
+      "cpu_core_usage": {
+        "name": "CPU-ytimen {core} käyttö"
+      },
+      "cpu_temperature": {
+        "name": "CPU:n lämpötila"
+      },
+      "cpu_usage": {
+        "name": "CPU:n käyttö"
+      },
+      "datasync_next_sync": {
+        "name": "DataSync-yhteyden {connection} seuraava synkronointi"
+      },
+      "datasync_status": {
+        "name": "DataSync-yhteys {connection}",
+        "state": {
+          "done": "Ajan tasalla",
+          "syncing": "Synkronoidaan",
+          "pause": "Tauolla",
+          "scheduled": "Ajoitettu",
+          "auth_failed": "Valtuutus peruttu tai vanhentunut",
+          "lost_local_folder": "Paikallinen kansio puuttuu",
+          "lost_remote_folder": "Etäkansio puuttuu",
+          "local_no_space": "Paikallinen tallennustila täynnä",
+          "remote_no_space": "Etätallennustila täynnä",
+          "disconnected": "Yhteys katkaistu",
+          "ezsync_volume_failed": "NAS-taltio ei käytettävissä",
+          "dropbox_invalid_root": "Dropbox-tilin tyyppi muuttunut"
+        }
+      },
+      "datasync_unsynced_files": {
+        "name": "DataSync-yhteyden {connection} synkronoimattomat tiedostot"
+      },
+      "disk_life_left": {
+        "name": "Jäljellä oleva käyttöikä"
+      },
+      "disk_size": {
+        "name": "Kapasiteetti"
+      },
+      "disk_smart_status": {
+        "name": "S.M.A.R.T.-tila",
+        "state": {
+          "healthy": "Kunnossa",
+          "normal": "Normaali",
+          "risky": "Riskialtis",
+          "dangerous": "Vaarallinen",
+          "bad": "Huono"
+        }
+      },
+      "disk_status": {
+        "name": "Tila",
+        "state": {
+          "good": "Hyvä",
+          "normal": "Normaali",
+          "idle": "Toimeton",
+          "sync": "Synkronoitu",
+          "spare": "Varalevy",
+          "waiting": "Odottaa",
+          "rebuilding": "Rakennetaan uudelleen",
+          "fsiniting": "Luodaan tiedostojärjestelmää",
+          "inactive": "Epäaktiivinen",
+          "abnormal": "Epänormaali",
+          "faulty": "Viallinen",
+          "faulty_spare": "Viallinen varalevy",
+          "faulty_spare_rebuilding": "Viallinen varalevy, rakennetaan uudelleen",
+          "removed": "Poistettu"
+        }
+      },
+      "disk_temperature": {
+        "name": "Lämpötila"
+      },
+      "disk_written": {
+        "name": "Kirjoitettu tietomäärä"
+      },
+      "fan_speed": {
+        "name": "Tuulettimen {fan} nopeus"
+      },
+      "lan_chip_temperature": {
+        "name": "Verkkopiirin lämpötila"
+      },
+      "last_boot": {
+        "name": "Viimeisin käynnistys"
+      },
+      "memory_total": {
+        "name": "Asennettu muisti"
+      },
+      "memory_usage": {
+        "name": "Muistin käyttö"
+      },
+      "network_download": {
+        "name": "Portin {port} latausnopeus"
+      },
+      "network_link_speed": {
+        "name": "Portin {port} yhteysnopeus"
+      },
+      "network_received": {
+        "name": "Portin {port} vastaanottama data"
+      },
+      "network_sent": {
+        "name": "Portin {port} lähettämä data"
+      },
+      "network_upload": {
+        "name": "Portin {port} lähetysnopeus"
+      },
+      "system_temperature": {
+        "name": "Järjestelmän lämpötila"
+      },
+      "ups_battery": {
+        "name": "UPS-akku"
+      },
+      "ups_runtime": {
+        "name": "UPS-akun käyttöaika"
+      },
+      "volume_file_system": {
+        "name": "Taltion {volume} tiedostojärjestelmä"
+      },
+      "volume_free": {
+        "name": "Taltion {volume} vapaa tila"
+      },
+      "volume_raid_level": {
+        "name": "Taltion {volume} RAID-taso"
+      },
+      "volume_status": {
+        "name": "Taltion {volume} tila",
+        "state": {
+          "healthy": "Kunnossa",
+          "clean": "Puhdas",
+          "active": "Aktiivinen",
+          "checking": "Tarkistetaan",
+          "resyncing": "Synkronoidaan uudelleen",
+          "rebuilding": "Rakennetaan uudelleen",
+          "recovering": "Palautetaan",
+          "reshaping": "Muutetaan rakennetta",
+          "appending": "Lisätään levyjä",
+          "migrating": "Migroidaan",
+          "fsexpanding": "Laajennetaan tiedostojärjestelmää",
+          "fsiniting": "Luodaan tiedostojärjestelmää",
+          "creating": "Luodaan",
+          "degraded": "Heikentynyt",
+          "failed": "Vikaantunut",
+          "inactive": "Epäaktiivinen",
+          "locked": "Lukittu",
+          "protected": "Suojattu",
+          "removed": "Poistettu",
+          "corrupted": "Vioittunut"
+        }
+      },
+      "volume_sync_progress": {
+        "name": "Taltion {volume} synkronoinnin edistyminen"
+      },
+      "volume_total": {
+        "name": "Taltion {volume} kapasiteetti"
+      },
+      "volume_used": {
+        "name": "Taltion {volume} käytetty tila"
+      },
+      "volume_used_percent": {
+        "name": "Taltion {volume} käyttöaste"
+      }
+    },
+    "switch": {
+      "app": {
+        "name": "{app}"
+      }
+    },
+    "update": {
+      "app_update": {
+        "name": "{app} -päivitys"
+      },
+      "firmware": {
+        "name": "ADM"
+      }
+    }
+  },
+  "exceptions": {
+    "action_failed": {
+      "message": "NAS-laite ei voinut suorittaa toimintoa: {error}"
+    },
+    "adm_required": {
+      "message": "Tämä vaatii ADM:n verkkokäyttöliittymän, jota ei ole määritetty."
+    },
+    "invalid_auth": {
+      "message": "ADM ei enää hyväksy tallennettuja kirjautumistietoja."
+    },
+    "nas_busy": {
+      "message": "NAS-laitteella on käynnissä tehtävä ({task}), jota ei saa keskeyttää. Yritä uudelleen, kun se on valmis."
+    },
+    "update_failed": {
+      "message": "NAS-laitteen tietojen lukeminen epäonnistui: {error}"
+    },
+    "wrong_device": {
+      "message": "Tässä osoitteessa odotettiin NAS-laitetta {expected}, mutta löytyi {found}."
+    }
+  },
+  "issues": {
+    "wrong_device": {
+      "title": "{title} vastaa eri NAS-laitteena",
+      "description": "Laitteen {title} osoite kuuluu nyt NAS-laitteelle, jonka sarjanumero on {found} eikä {expected}. Muuta osoite integraation Määritä uudelleen -toiminnolla tai poista NAS-laite ja lisää se uudelleen."
+    },
+    "snmp_fallback": {
+      "title": "Laitetta {title} luetaan SNMP:n kautta, koska ADM ei vastaa",
+      "description": "Laitteen {title} ADM-verkkokäyttöliittymä ei ole yli 5 minuuttiin vastannut osaan Home Assistantin pyynnöistä tai mihinkään niistä, joten SNMP toimii sen tilalla. Kaikki, mitä vain ADM tarjoaa, kuten sovellukset, varmuuskopiointitehtävät ja laiteohjelmistopäivitykset, sekä painikkeet ja kytkimet eivät ehkä toimi, ennen kuin ADM vastaa taas.\n\nADM saattaa olla käynnistymässä uudelleen tai kuormittunut. Jos tämä alkoi ADM-päivityksen jälkeen, päivitys on voinut muuttaa ADM:n verkkokäyttöliittymää: tarkista, onko tähän integraatioon saatavilla päivitystä. Home Assistantin lokista näkee, minkä lukemien osalta SNMP toimii ADM:n tilalla, sekä ADM:n viimeisimmän virheen. Tämä ilmoitus poistuu itsestään, kun ADM vastaa taas."
+    }
+  }
+}

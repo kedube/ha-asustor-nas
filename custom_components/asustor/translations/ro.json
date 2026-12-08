@@ -1,0 +1,423 @@
+{
+  "config": {
+    "flow_title": "{name}",
+    "step": {
+      "user": {
+        "description": "Conectează-te la interfața web ADM a NAS-ului cu un cont din grupul de administratori.",
+        "data": {
+          "host": "Gazdă (host)",
+          "port": "Port",
+          "ssl": "Folosește HTTPS",
+          "verify_ssl": "Verifică certificatul TLS",
+          "username": "Utilizator",
+          "password": "Parola"
+        },
+        "data_description": {
+          "host": "Numele de gazdă sau adresa IP a NAS-ului.",
+          "port": "Portul interfeței web ADM: 8001 pentru HTTPS sau 8000 pentru HTTP, dacă nu l-ai schimbat.",
+          "ssl": "Conectează-te prin HTTPS. Dezactivează această opțiune doar dacă ADM folosește HTTP necriptat.",
+          "verify_ssl": "ADM folosește un certificat autosemnat dacă nu ai instalat altul, așa că această opțiune este dezactivată implicit.",
+          "username": "Un cont ADM din grupul de administratori.",
+          "password": "Parola contului."
+        }
+      },
+      "two_factor": {
+        "title": "Verificare în doi pași",
+        "description": "Acest cont folosește verificarea în doi pași. Introdu codul curent afișat de aplicația ta de autentificare. Home Assistant păstrează token-ul de autentificare ADM, așa că nu va mai fi nevoie de un cod.",
+        "data": {
+          "otp": "Codul de verificare"
+        },
+        "data_description": {
+          "otp": "Codul de 6 cifre afișat de aplicația ta de autentificare."
+        }
+      },
+      "zeroconf_confirm": {
+        "description": "Home Assistant a găsit {name} la adresa {host}. Autentifică-te cu un cont din grupul de administratori din ADM pentru a-l configura.",
+        "data": {
+          "username": "Utilizator",
+          "password": "Parola"
+        },
+        "data_description": {
+          "username": "Un cont ADM din grupul de administratori.",
+          "password": "Parola contului."
+        }
+      },
+      "reauth_confirm": {
+        "title": "Autentifică-te din nou la {name}",
+        "description": "ADM nu mai acceptă datele de autentificare salvate pentru {name}. Introdu din nou parola contului.",
+        "data": {
+          "username": "Utilizator",
+          "password": "Parola"
+        },
+        "data_description": {
+          "username": "Un cont ADM din grupul de administratori.",
+          "password": "Parola contului."
+        }
+      },
+      "reconfigure": {
+        "description": "Modifică modul în care Home Assistant se conectează la NAS.",
+        "data": {
+          "host": "Gazdă (host)",
+          "port": "Port",
+          "ssl": "Folosește HTTPS",
+          "verify_ssl": "Verifică certificatul TLS"
+        },
+        "data_description": {
+          "host": "Numele de gazdă sau adresa IP a NAS-ului.",
+          "port": "Portul interfeței web ADM: 8001 pentru HTTPS sau 8000 pentru HTTP, dacă nu l-ai schimbat.",
+          "ssl": "Conectează-te prin HTTPS. Dezactivează această opțiune doar dacă ADM folosește HTTP necriptat.",
+          "verify_ssl": "ADM folosește un certificat autosemnat dacă nu ai instalat altul, așa că această opțiune este dezactivată implicit."
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "A eșuat conectarea. Verifică gazda, portul și setarea HTTPS. După mai multe autentificări eșuate, ADM Defender poate bloca această adresă pentru o vreme.",
+      "invalid_auth": "Nume de utilizator sau parolă nevalide.",
+      "invalid_code": "ADM nu a acceptat codul de verificare. Codurile se schimbă la fiecare 30 de secunde; încearcă codul curent.",
+      "not_admin": "Contul nu face parte din grupul de administratori din ADM.",
+      "invalid_response": "Dispozitivul a răspuns, dar nu ca un NAS ASUSTOR care rulează ADM.",
+      "unknown": "Eroare neașteptată"
+    },
+    "abort": {
+      "already_configured": "Dispozitivul a fost configurat deja",
+      "already_in_progress": "Configurarea este deja în curs. Finalizează configurarea existentă înainte de a începe din nou.",
+      "reauth_successful": "Re-autentificarea s-a realizat cu succes",
+      "reconfigure_successful": "Reconfigurarea s-a realizat cu succes",
+      "wrong_device": "Această adresă aparține unui alt NAS decât cel configurat aici.",
+      "not_asustor": "Dispozitivul descoperit nu s-a identificat ca NAS ASUSTOR."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "data": {
+          "sidebar_panel": "Afișează în panoul din bara laterală"
+        },
+        "data_description": {
+          "sidebar_panel": "Listează acest NAS în panoul Asustor NAS din bara laterală, vizibil doar pentru administratori. Panoul dispare din bara laterală când nu afișează niciun NAS. Cardul de pe panoul de bord funcționează oricum."
+        },
+        "sections": {
+          "snmp": {
+            "name": "SNMP",
+            "description": "Opțional, citește NAS-ul și prin SNMP. Dacă interfața web ADM nu mai răspunde, senzorii continuă să se actualizeze prin SNMP. Mai întâi activează SNMP în ADM, la Servicii.",
+            "data": {
+              "snmp_enabled": "Citește NAS-ul și prin SNMP",
+              "snmp_version": "Versiune SNMP",
+              "snmp_port": "Port SNMP"
+            },
+            "data_description": {
+              "snmp_enabled": "Lasă opțiunea dezactivată dacă nu ai activat SNMP în ADM.",
+              "snmp_version": "Versiunea configurată în ADM. SNMPv3 este varianta sigură.",
+              "snmp_port": "Portul UDP al agentului SNMP, implicit 161."
+            }
+          }
+        }
+      },
+      "snmp_community": {
+        "title": "SNMPv1 și v2c",
+        "data": {
+          "snmp_community": "Comunitate"
+        },
+        "data_description": {
+          "snmp_community": "Comunitatea cu acces doar în citire, setată în ADM."
+        }
+      },
+      "snmp_v3": {
+        "title": "SNMPv3",
+        "data": {
+          "snmp_username": "Utilizator",
+          "snmp_auth_protocol": "Protocol de autentificare",
+          "snmp_auth_key": "Parolă de autentificare",
+          "snmp_priv_protocol": "Protocol de confidențialitate",
+          "snmp_priv_key": "Parolă de confidențialitate"
+        },
+        "data_description": {
+          "snmp_username": "Utilizatorul SNMPv3 setat în ADM.",
+          "snmp_auth_protocol": "Cum sunt semnate cererile.",
+          "snmp_auth_key": "Parola SNMPv3 setată în ADM.",
+          "snmp_priv_protocol": "Cum sunt criptate cererile.",
+          "snmp_priv_key": "Parola de confidențialitate; adesea este aceeași cu parola de autentificare."
+        }
+      }
+    },
+    "error": {
+      "snmp_cannot_connect": "NAS-ul nu a răspuns prin SNMP. Verifică dacă SNMP este activat în ADM și dacă versiunea și datele de autentificare se potrivesc.",
+      "snmp_no_serial": "Dispozitivul a răspuns prin SNMP, dar nu a raportat un număr de serie ASUSTOR.",
+      "snmp_wrong_device": "La această adresă a răspuns prin SNMP un alt NAS."
+    }
+  },
+  "selector": {
+    "snmp_version": {
+      "options": {
+        "v1": "SNMPv1",
+        "v2c": "SNMPv2c",
+        "v3": "SNMPv3"
+      }
+    },
+    "snmp_auth_protocol": {
+      "options": {
+        "none": "Niciunul",
+        "md5": "MD5",
+        "sha": "SHA",
+        "sha256": "SHA-256"
+      }
+    },
+    "snmp_priv_protocol": {
+      "options": {
+        "none": "Niciunul",
+        "des": "DES",
+        "aes": "AES"
+      }
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "datasync_problem": {
+        "name": "Problemă DataSync {connection}"
+      },
+      "disk_problem": {
+        "name": "Problemă disc"
+      },
+      "network_link": {
+        "name": "Legătură {port}"
+      },
+      "ups_on_battery": {
+        "name": "UPS pe baterie"
+      },
+      "volume_degraded": {
+        "name": "Problemă {volume}"
+      }
+    },
+    "button": {
+      "shutdown": {
+        "name": "Oprire"
+      },
+      "sleep": {
+        "name": "Repaus"
+      },
+      "wake": {
+        "name": "Trezire"
+      }
+    },
+    "sensor": {
+      "backup_last_run": {
+        "name": "Ultima rulare backup {job}"
+      },
+      "backup_next_run": {
+        "name": "Următoarea rulare backup {job}"
+      },
+      "backup_status": {
+        "name": "Stare backup {job}",
+        "state": {
+          "finished": "Finalizat",
+          "warning": "Finalizat cu avertismente",
+          "failed": "Eșuat",
+          "running": "Rulează",
+          "aborted": "Întrerupt",
+          "never_run": "Nu a rulat niciodată"
+        }
+      },
+      "cpu_core_usage": {
+        "name": "Utilizare nucleu CPU {core}"
+      },
+      "cpu_temperature": {
+        "name": "Temperatură CPU"
+      },
+      "cpu_usage": {
+        "name": "Utilizare CPU"
+      },
+      "datasync_next_sync": {
+        "name": "Următoarea sincronizare DataSync {connection}"
+      },
+      "datasync_status": {
+        "name": "DataSync {connection}",
+        "state": {
+          "done": "La zi",
+          "syncing": "Se sincronizează",
+          "pause": "În pauză",
+          "scheduled": "Programat",
+          "auth_failed": "Autorizare revocată sau expirată",
+          "lost_local_folder": "Folder local lipsă",
+          "lost_remote_folder": "Folder la distanță lipsă",
+          "local_no_space": "Stocare locală plină",
+          "remote_no_space": "Stocare la distanță plină",
+          "disconnected": "Deconectat",
+          "ezsync_volume_failed": "Volum NAS indisponibil",
+          "dropbox_invalid_root": "Tipul contului Dropbox s-a schimbat"
+        }
+      },
+      "datasync_unsynced_files": {
+        "name": "Fișiere nesincronizate DataSync {connection}"
+      },
+      "disk_life_left": {
+        "name": "Durată de viață rămasă"
+      },
+      "disk_size": {
+        "name": "Capacitate"
+      },
+      "disk_smart_status": {
+        "name": "Stare S.M.A.R.T.",
+        "state": {
+          "healthy": "Sănătos",
+          "normal": "Normal",
+          "risky": "Riscant",
+          "dangerous": "Periculos",
+          "bad": "Rău"
+        }
+      },
+      "disk_status": {
+        "name": "Stare",
+        "state": {
+          "good": "Bun",
+          "normal": "Normal",
+          "idle": "În repaus",
+          "sync": "Sincronizat",
+          "spare": "De rezervă",
+          "waiting": "În așteptare",
+          "rebuilding": "Se reconstruiește",
+          "fsiniting": "Se creează sistemul de fișiere",
+          "inactive": "Inactiv",
+          "abnormal": "Anormal",
+          "faulty": "Defect",
+          "faulty_spare": "Rezervă defectă",
+          "faulty_spare_rebuilding": "Rezervă defectă, se reconstruiește",
+          "removed": "Eliminat"
+        }
+      },
+      "disk_temperature": {
+        "name": "Temperatură"
+      },
+      "disk_written": {
+        "name": "Date scrise"
+      },
+      "fan_speed": {
+        "name": "Viteză ventilator {fan}"
+      },
+      "lan_chip_temperature": {
+        "name": "Temperatură cip de rețea"
+      },
+      "last_boot": {
+        "name": "Ultima pornire"
+      },
+      "memory_total": {
+        "name": "Memorie instalată"
+      },
+      "memory_usage": {
+        "name": "Utilizare memorie"
+      },
+      "network_download": {
+        "name": "Viteză de descărcare {port}"
+      },
+      "network_link_speed": {
+        "name": "Viteză de legătură {port}"
+      },
+      "network_received": {
+        "name": "Date primite {port}"
+      },
+      "network_sent": {
+        "name": "Date trimise {port}"
+      },
+      "network_upload": {
+        "name": "Viteză de încărcare {port}"
+      },
+      "system_temperature": {
+        "name": "Temperatură sistem"
+      },
+      "ups_battery": {
+        "name": "Baterie UPS"
+      },
+      "ups_runtime": {
+        "name": "Autonomie UPS"
+      },
+      "volume_file_system": {
+        "name": "Sistem de fișiere {volume}"
+      },
+      "volume_free": {
+        "name": "Spațiu liber {volume}"
+      },
+      "volume_raid_level": {
+        "name": "Nivel RAID {volume}"
+      },
+      "volume_status": {
+        "name": "Stare {volume}",
+        "state": {
+          "healthy": "Sănătos",
+          "clean": "Curat",
+          "active": "Activ",
+          "checking": "Se verifică",
+          "resyncing": "Se resincronizează",
+          "rebuilding": "Se reconstruiește",
+          "recovering": "Se recuperează",
+          "reshaping": "Se restructurează",
+          "appending": "Se adaugă discuri",
+          "migrating": "Se migrează",
+          "fsexpanding": "Se extinde sistemul de fișiere",
+          "fsiniting": "Se creează sistemul de fișiere",
+          "creating": "Se creează",
+          "degraded": "Degradat",
+          "failed": "Defect",
+          "inactive": "Inactiv",
+          "locked": "Blocat",
+          "protected": "Protejat",
+          "removed": "Eliminat",
+          "corrupted": "Corupt"
+        }
+      },
+      "volume_sync_progress": {
+        "name": "Progres sincronizare {volume}"
+      },
+      "volume_total": {
+        "name": "Capacitate {volume}"
+      },
+      "volume_used": {
+        "name": "Spațiu utilizat {volume}"
+      },
+      "volume_used_percent": {
+        "name": "Utilizare {volume}"
+      }
+    },
+    "switch": {
+      "app": {
+        "name": "{app}"
+      }
+    },
+    "update": {
+      "app_update": {
+        "name": "Actualizare {app}"
+      },
+      "firmware": {
+        "name": "ADM"
+      }
+    }
+  },
+  "exceptions": {
+    "action_failed": {
+      "message": "NAS-ul nu a putut efectua operațiunea: {error}"
+    },
+    "adm_required": {
+      "message": "Pentru aceasta este necesară interfața web ADM, care nu este configurată."
+    },
+    "invalid_auth": {
+      "message": "ADM nu mai acceptă datele de autentificare salvate."
+    },
+    "nas_busy": {
+      "message": "NAS-ul este ocupat ({task}) și nu trebuie întrerupt. Încearcă din nou după ce termină."
+    },
+    "update_failed": {
+      "message": "Citirea NAS-ului a eșuat: {error}"
+    },
+    "wrong_device": {
+      "message": "La această adresă era așteptat NAS-ul {expected}, dar a fost găsit {found}."
+    }
+  },
+  "issues": {
+    "wrong_device": {
+      "title": "{title} răspunde ca un alt NAS",
+      "description": "Adresa folosită pentru {title} aparține acum NAS-ului cu numărul de serie {found}, nu {expected}. Modifică adresa cu opțiunea de reconfigurare a integrării sau șterge NAS-ul și adaugă-l din nou."
+    },
+    "snmp_fallback": {
+      "title": "{title} este citit prin SNMP deoarece ADM nu răspunde",
+      "description": "De peste 5 minute, interfața web ADM nu a răspuns la unele sau la toate cererile trimise de Home Assistant către {title}, așa că SNMP îl înlocuiește. Funcțiile oferite doar de ADM, cum ar fi aplicațiile, sarcinile de backup și actualizările de firmware, precum și butoanele și comutatoarele, s-ar putea să nu funcționeze până când ADM răspunde din nou.\n\nEste posibil ca ADM să repornească sau să fie ocupat. Dacă problema a apărut după o actualizare ADM, este posibil ca actualizarea să fi modificat interfața web ADM: verifică dacă există o actualizare pentru această integrare. Jurnalul Home Assistant arată pentru ce citiri îl înlocuiește SNMP pe ADM, precum și ultima eroare raportată de ADM. Acest mesaj dispare de la sine când ADM răspunde din nou."
+    }
+  }
+}

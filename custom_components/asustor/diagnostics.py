@@ -3,12 +3,14 @@
 from __future__ import annotations
 
 from dataclasses import asdict
+import re
 from typing import Any
 
 from homeassistant.components.diagnostics import REDACTED, async_redact_data
 from homeassistant.const import CONF_HOST, CONF_PASSWORD, CONF_USERNAME
 from homeassistant.core import HomeAssistant
 
+from .client import is_ip_address
 from .const import (
     CONF_PASSPORT,
     CONF_SERIAL,
@@ -72,9 +74,27 @@ async def async_get_config_entry_diagnostics(
     }
 
 
+# What could be an IP address in free text; ipaddress has the last word, so
+# versions such as 5.1.5, times and MAC addresses stay.
+_IPV4 = re.compile(r"(?<![\w.])\d{1,3}(?:\.\d{1,3}){3}(?![\w.])")
+_IPV6 = re.compile(r"(?<![\w:.])[0-9A-Fa-f]*(?::[0-9A-Fa-f]*){2,}(?:%\w+)?(?![\w:.])")
+
+
 def _scrub(text: str, host: str) -> str:
-    """Remove the NAS address from free text such as error messages."""
-    return text.replace(host, REDACTED) if host else text
+    """Remove the NAS address, and any IP address, from free text.
+
+    Errors name the address a host name resolved to, which for a DDNS name
+    is the home's public address.
+    """
+    if host:
+        text = text.replace(host, REDACTED)
+    for pattern in (_IPV6, _IPV4):
+        text = pattern.sub(_redact_address, text)
+    return text
+
+
+def _redact_address(match: re.Match[str]) -> str:
+    return REDACTED if is_ip_address(match.group()) else match.group()
 
 
 def _plain(value: Any) -> Any:

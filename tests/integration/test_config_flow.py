@@ -6,7 +6,10 @@ from typing import Any
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant_custom_component.common import (
+    MockConfigEntry,
+    get_schema_suggested_value,
+)
 
 from custom_components.asustor.aioasustor import (
     AsustorAuthenticationError,
@@ -18,9 +21,11 @@ from custom_components.asustor.aioasustor import (
     AsustorTwoFactorRequiredError,
     SystemInfo,
 )
+from custom_components.asustor.config_flow import SECTION_SNMP
 from custom_components.asustor.const import (
     CONF_OTP,
     CONF_PASSPORT,
+    CONF_SIDEBAR_PANEL,
     CONF_SNMP_AUTH_KEY,
     CONF_SNMP_AUTH_PROTOCOL,
     CONF_SNMP_COMMUNITY,
@@ -435,17 +440,66 @@ def entry(hass: HomeAssistant) -> MockConfigEntry:
     return entry
 
 
+def _options(
+    *, panel: bool = True, snmp: bool, version: str = "v2c", port: float = 161
+) -> dict[str, Any]:
+    """What the options' first step sends: the panel, and SNMP in its section."""
+    return {
+        CONF_SIDEBAR_PANEL: panel,
+        SECTION_SNMP: {
+            CONF_SNMP_ENABLED: snmp,
+            CONF_SNMP_VERSION: version,
+            CONF_SNMP_PORT: port,
+        },
+    }
+
+
 async def test_options_turn_snmp_off(
     hass: HomeAssistant, entry: MockConfigEntry
 ) -> None:
     result = await hass.config_entries.options.async_init(entry.entry_id)
     assert result["step_id"] == "init"
     result = await hass.config_entries.options.async_configure(
-        result["flow_id"],
-        {CONF_SNMP_ENABLED: False, CONF_SNMP_VERSION: "v2c", CONF_SNMP_PORT: 161},
+        result["flow_id"], _options(snmp=False)
     )
     assert result["type"] is FlowResultType.CREATE_ENTRY
-    assert entry.options == {CONF_SNMP_ENABLED: False}
+    assert entry.options == {CONF_SIDEBAR_PANEL: True, CONF_SNMP_ENABLED: False}
+
+
+async def test_options_show_in_the_panel_by_default(
+    hass: HomeAssistant, entry: MockConfigEntry
+) -> None:
+    """A NAS shows in the panel until its options say otherwise."""
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    schema = result["data_schema"].schema
+    [panel] = [key for key in schema if key == CONF_SIDEBAR_PANEL]
+    assert panel.default() is True
+
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], _options(panel=False, snmp=False)
+    )
+    assert entry.options == {CONF_SIDEBAR_PANEL: False, CONF_SNMP_ENABLED: False}
+
+
+async def test_options_suggest_what_is_saved(
+    hass: HomeAssistant, entry: MockConfigEntry
+) -> None:
+    """The form opens with the saved options, the SNMP ones in their section."""
+    hass.config_entries.async_update_entry(
+        entry,
+        options={
+            CONF_SIDEBAR_PANEL: False,
+            CONF_SNMP_ENABLED: True,
+            CONF_SNMP_VERSION: "v3",
+            CONF_SNMP_PORT: 1161,
+        },
+    )
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    schema = result["data_schema"]
+    assert get_schema_suggested_value(schema.schema, CONF_SIDEBAR_PANEL) is False
+    [snmp] = [value for key, value in schema.schema.items() if key == SECTION_SNMP]
+    assert get_schema_suggested_value(snmp.schema.schema, CONF_SNMP_VERSION) == "v3"
+    assert get_schema_suggested_value(snmp.schema.schema, CONF_SNMP_PORT) == 1161
 
 
 async def test_options_snmp_v2c(
@@ -453,8 +507,7 @@ async def test_options_snmp_v2c(
 ) -> None:
     result = await hass.config_entries.options.async_init(entry.entry_id)
     result = await hass.config_entries.options.async_configure(
-        result["flow_id"],
-        {CONF_SNMP_ENABLED: True, CONF_SNMP_VERSION: "v2c", CONF_SNMP_PORT: 1161.0},
+        result["flow_id"], _options(snmp=True, port=1161.0)
     )
     assert result["step_id"] == "snmp_community"
 
@@ -469,6 +522,7 @@ async def test_options_snmp_v2c(
     )
     assert result["type"] is FlowResultType.CREATE_ENTRY
     assert entry.options == {
+        CONF_SIDEBAR_PANEL: True,
         CONF_SNMP_ENABLED: True,
         CONF_SNMP_VERSION: "v2c",
         CONF_SNMP_PORT: 1161,
@@ -482,8 +536,7 @@ async def test_options_snmp_v3(
 ) -> None:
     result = await hass.config_entries.options.async_init(entry.entry_id)
     result = await hass.config_entries.options.async_configure(
-        result["flow_id"],
-        {CONF_SNMP_ENABLED: True, CONF_SNMP_VERSION: "v3", CONF_SNMP_PORT: 161},
+        result["flow_id"], _options(panel=False, snmp=True, version="v3")
     )
     assert result["step_id"] == "snmp_v3"
     v3 = {
@@ -496,3 +549,5 @@ async def test_options_snmp_v3(
     assert result["type"] is FlowResultType.CREATE_ENTRY
     assert entry.options[CONF_SNMP_USERNAME] == "monitor"
     assert entry.options[CONF_SNMP_PRIV_PROTOCOL] == "aes"
+    # The panel choice carries through the SNMP steps.
+    assert entry.options[CONF_SIDEBAR_PANEL] is False

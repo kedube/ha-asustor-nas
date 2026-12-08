@@ -1,0 +1,423 @@
+{
+  "config": {
+    "flow_title": "{name}",
+    "step": {
+      "user": {
+        "description": "Maak verbinding met de ADM-webinterface van de NAS. Gebruik een account uit de beheerdersgroep.",
+        "data": {
+          "host": "Host",
+          "port": "Poort",
+          "ssl": "HTTPS gebruiken",
+          "verify_ssl": "TLS-certificaat verifiëren",
+          "username": "Gebruikersnaam",
+          "password": "Wachtwoord"
+        },
+        "data_description": {
+          "host": "De hostnaam of het IP-adres van de NAS.",
+          "port": "De poort van de ADM-webinterface: 8001 voor HTTPS of 8000 voor HTTP, tenzij je deze hebt gewijzigd.",
+          "ssl": "Maak verbinding via HTTPS. Schakel dit alleen uit als ADM uitsluitend onversleuteld HTTP gebruikt.",
+          "verify_ssl": "ADM gebruikt een zelfondertekend certificaat, tenzij je zelf een certificaat hebt geïnstalleerd. Daarom staat dit standaard uit.",
+          "username": "Een ADM-account in de beheerdersgroep.",
+          "password": "Het wachtwoord van het account."
+        }
+      },
+      "two_factor": {
+        "title": "Tweestapsverificatie",
+        "description": "Dit account gebruikt tweestapsverificatie. Voer de huidige code uit je authenticatie-app in. Home Assistant bewaart het aanmeldtoken van ADM en heeft daarna geen code meer nodig.",
+        "data": {
+          "otp": "Verificatiecode"
+        },
+        "data_description": {
+          "otp": "De 6-cijferige code uit je authenticatie-app."
+        }
+      },
+      "zeroconf_confirm": {
+        "description": "Home Assistant heeft {name} gevonden op {host}. Meld je aan met een account uit de beheerdersgroep van ADM om de NAS in te stellen.",
+        "data": {
+          "username": "Gebruikersnaam",
+          "password": "Wachtwoord"
+        },
+        "data_description": {
+          "username": "Een ADM-account in de beheerdersgroep.",
+          "password": "Het wachtwoord van het account."
+        }
+      },
+      "reauth_confirm": {
+        "title": "Opnieuw aanmelden bij {name}",
+        "description": "ADM accepteert de opgeslagen aanmeldgegevens voor {name} niet meer. Voer het wachtwoord van het account opnieuw in.",
+        "data": {
+          "username": "Gebruikersnaam",
+          "password": "Wachtwoord"
+        },
+        "data_description": {
+          "username": "Een ADM-account in de beheerdersgroep.",
+          "password": "Het wachtwoord van het account."
+        }
+      },
+      "reconfigure": {
+        "description": "Wijzig hoe Home Assistant verbinding maakt met de NAS.",
+        "data": {
+          "host": "Host",
+          "port": "Poort",
+          "ssl": "HTTPS gebruiken",
+          "verify_ssl": "TLS-certificaat verifiëren"
+        },
+        "data_description": {
+          "host": "De hostnaam of het IP-adres van de NAS.",
+          "port": "De poort van de ADM-webinterface: 8001 voor HTTPS of 8000 voor HTTP, tenzij je deze hebt gewijzigd.",
+          "ssl": "Maak verbinding via HTTPS. Schakel dit alleen uit als ADM uitsluitend onversleuteld HTTP gebruikt.",
+          "verify_ssl": "ADM gebruikt een zelfondertekend certificaat, tenzij je zelf een certificaat hebt geïnstalleerd. Daarom staat dit standaard uit."
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Kan geen verbinding maken. Controleer de host, de poort en de HTTPS-instelling. Na meerdere mislukte aanmeldpogingen kan ADM Defender dit adres een tijdje blokkeren.",
+      "invalid_auth": "Ongeldige gebruikersnaam of wachtwoord.",
+      "invalid_code": "ADM heeft de verificatiecode niet geaccepteerd. Codes veranderen elke 30 seconden; probeer de huidige code.",
+      "not_admin": "Het account is geen lid van de beheerdersgroep van ADM.",
+      "invalid_response": "Het apparaat reageerde, maar niet zoals een ASUSTOR NAS met ADM.",
+      "unknown": "Onverwachte fout"
+    },
+    "abort": {
+      "already_configured": "Apparaat is al geconfigureerd",
+      "already_in_progress": "Dit wordt momenteel al geconfigureerd. Rond de huidige configuratie eerst af voordat je opnieuw begint.",
+      "reauth_successful": "Herauthenticatie geslaagd",
+      "reconfigure_successful": "De herconfiguratie is gelukt",
+      "wrong_device": "Dit adres hoort bij een andere NAS dan de NAS die hier is ingesteld.",
+      "not_asustor": "Het gedetecteerde apparaat heeft zich niet geïdentificeerd als ASUSTOR NAS."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "data": {
+          "sidebar_panel": "Weergeven in het zijbalkpaneel"
+        },
+        "data_description": {
+          "sidebar_panel": "Toont deze NAS in het paneel Asustor NAS in de zijbalk, dat alleen beheerders zien. Het paneel verdwijnt uit de zijbalk als er geen NAS meer in staat. De dashboardkaart werkt in beide gevallen."
+        },
+        "sections": {
+          "snmp": {
+            "name": "SNMP",
+            "description": "Lees de NAS optioneel ook via SNMP uit. Als de ADM-webinterface niet meer reageert, worden sensoren via SNMP verder bijgewerkt. Schakel eerst SNMP in via Diensten in ADM.",
+            "data": {
+              "snmp_enabled": "De NAS ook via SNMP uitlezen",
+              "snmp_version": "SNMP-versie",
+              "snmp_port": "SNMP-poort"
+            },
+            "data_description": {
+              "snmp_enabled": "Laat dit uitgeschakeld, tenzij je SNMP in ADM hebt ingeschakeld.",
+              "snmp_version": "De versie die in ADM is ingesteld. SNMPv3 is de veilige keuze.",
+              "snmp_port": "De UDP-poort van de SNMP-agent, standaard 161."
+            }
+          }
+        }
+      },
+      "snmp_community": {
+        "title": "SNMPv1 en v2c",
+        "data": {
+          "snmp_community": "Community"
+        },
+        "data_description": {
+          "snmp_community": "De community met alleen leestoegang die in ADM is ingesteld."
+        }
+      },
+      "snmp_v3": {
+        "title": "SNMPv3",
+        "data": {
+          "snmp_username": "Gebruikersnaam",
+          "snmp_auth_protocol": "Authenticatieprotocol",
+          "snmp_auth_key": "Authenticatiewachtwoord",
+          "snmp_priv_protocol": "Privacyprotocol",
+          "snmp_priv_key": "Privacywachtwoord"
+        },
+        "data_description": {
+          "snmp_username": "De SNMPv3-gebruiker die in ADM is ingesteld.",
+          "snmp_auth_protocol": "Hoe verzoeken worden ondertekend.",
+          "snmp_auth_key": "Het SNMPv3-wachtwoord dat in ADM is ingesteld.",
+          "snmp_priv_protocol": "Hoe verzoeken worden versleuteld.",
+          "snmp_priv_key": "Het privacywachtwoord; vaak hetzelfde als het authenticatiewachtwoord."
+        }
+      }
+    },
+    "error": {
+      "snmp_cannot_connect": "De NAS reageerde niet via SNMP. Controleer of SNMP in ADM is ingeschakeld en of de versie en de inloggegevens overeenkomen.",
+      "snmp_no_serial": "Het apparaat reageerde via SNMP, maar gaf geen ASUSTOR-serienummer door.",
+      "snmp_wrong_device": "Op dit adres reageerde een andere NAS via SNMP."
+    }
+  },
+  "selector": {
+    "snmp_version": {
+      "options": {
+        "v1": "SNMPv1",
+        "v2c": "SNMPv2c",
+        "v3": "SNMPv3"
+      }
+    },
+    "snmp_auth_protocol": {
+      "options": {
+        "none": "Geen",
+        "md5": "MD5",
+        "sha": "SHA",
+        "sha256": "SHA-256"
+      }
+    },
+    "snmp_priv_protocol": {
+      "options": {
+        "none": "Geen",
+        "des": "DES",
+        "aes": "AES"
+      }
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "datasync_problem": {
+        "name": "Probleem met DataSync {connection}"
+      },
+      "disk_problem": {
+        "name": "Schijfprobleem"
+      },
+      "network_link": {
+        "name": "Verbinding {port}"
+      },
+      "ups_on_battery": {
+        "name": "UPS op batterij"
+      },
+      "volume_degraded": {
+        "name": "Probleem met {volume}"
+      }
+    },
+    "button": {
+      "shutdown": {
+        "name": "Uitschakelen"
+      },
+      "sleep": {
+        "name": "Slaapstand"
+      },
+      "wake": {
+        "name": "Wekken"
+      }
+    },
+    "sensor": {
+      "backup_last_run": {
+        "name": "Laatste uitvoering back-up {job}"
+      },
+      "backup_next_run": {
+        "name": "Volgende uitvoering back-up {job}"
+      },
+      "backup_status": {
+        "name": "Back-up {job}",
+        "state": {
+          "finished": "Afgerond",
+          "warning": "Afgerond met waarschuwingen",
+          "failed": "Mislukt",
+          "running": "Bezig",
+          "aborted": "Afgebroken",
+          "never_run": "Nooit uitgevoerd"
+        }
+      },
+      "cpu_core_usage": {
+        "name": "Gebruik van CPU-kern {core}"
+      },
+      "cpu_temperature": {
+        "name": "CPU-temperatuur"
+      },
+      "cpu_usage": {
+        "name": "CPU-gebruik"
+      },
+      "datasync_next_sync": {
+        "name": "Volgende synchronisatie DataSync {connection}"
+      },
+      "datasync_status": {
+        "name": "DataSync {connection}",
+        "state": {
+          "done": "Up-to-date",
+          "syncing": "Synchroniseren",
+          "pause": "Gepauzeerd",
+          "scheduled": "Gepland",
+          "auth_failed": "Autorisatie ingetrokken of verlopen",
+          "lost_local_folder": "Lokale map ontbreekt",
+          "lost_remote_folder": "Externe map ontbreekt",
+          "local_no_space": "Lokale opslag vol",
+          "remote_no_space": "Externe opslag vol",
+          "disconnected": "Verbinding verbroken",
+          "ezsync_volume_failed": "NAS-volume niet beschikbaar",
+          "dropbox_invalid_root": "Type Dropbox-account gewijzigd"
+        }
+      },
+      "datasync_unsynced_files": {
+        "name": "Niet-gesynchroniseerde bestanden DataSync {connection}"
+      },
+      "disk_life_left": {
+        "name": "Resterende levensduur"
+      },
+      "disk_size": {
+        "name": "Capaciteit"
+      },
+      "disk_smart_status": {
+        "name": "S.M.A.R.T.-status",
+        "state": {
+          "healthy": "Gezond",
+          "normal": "Normaal",
+          "risky": "Riskant",
+          "dangerous": "Gevaarlijk",
+          "bad": "Slecht"
+        }
+      },
+      "disk_status": {
+        "name": "Status",
+        "state": {
+          "good": "Goed",
+          "normal": "Normaal",
+          "idle": "In rust",
+          "sync": "Gesynchroniseerd",
+          "spare": "Reserve",
+          "waiting": "Wachten",
+          "rebuilding": "Opnieuw opbouwen",
+          "fsiniting": "Bestandssysteem aanmaken",
+          "inactive": "Inactief",
+          "abnormal": "Abnormaal",
+          "faulty": "Defect",
+          "faulty_spare": "Defecte reserve",
+          "faulty_spare_rebuilding": "Defecte reserve, opnieuw opbouwen",
+          "removed": "Verwijderd"
+        }
+      },
+      "disk_temperature": {
+        "name": "Temperatuur"
+      },
+      "disk_written": {
+        "name": "Geschreven gegevens"
+      },
+      "fan_speed": {
+        "name": "Snelheid ventilator {fan}"
+      },
+      "lan_chip_temperature": {
+        "name": "Netwerkchiptemperatuur"
+      },
+      "last_boot": {
+        "name": "Laatst opgestart"
+      },
+      "memory_total": {
+        "name": "Geïnstalleerd geheugen"
+      },
+      "memory_usage": {
+        "name": "Geheugengebruik"
+      },
+      "network_download": {
+        "name": "Downloadsnelheid {port}"
+      },
+      "network_link_speed": {
+        "name": "Verbindingssnelheid {port}"
+      },
+      "network_received": {
+        "name": "Ontvangen gegevens {port}"
+      },
+      "network_sent": {
+        "name": "Verzonden gegevens {port}"
+      },
+      "network_upload": {
+        "name": "Uploadsnelheid {port}"
+      },
+      "system_temperature": {
+        "name": "Systeemtemperatuur"
+      },
+      "ups_battery": {
+        "name": "UPS-batterij"
+      },
+      "ups_runtime": {
+        "name": "UPS-batterijduur"
+      },
+      "volume_file_system": {
+        "name": "Bestandssysteem {volume}"
+      },
+      "volume_free": {
+        "name": "Vrije ruimte {volume}"
+      },
+      "volume_raid_level": {
+        "name": "RAID-niveau {volume}"
+      },
+      "volume_status": {
+        "name": "Status {volume}",
+        "state": {
+          "healthy": "Gezond",
+          "clean": "Schoon",
+          "active": "Actief",
+          "checking": "Controleren",
+          "resyncing": "Hersynchroniseren",
+          "rebuilding": "Opnieuw opbouwen",
+          "recovering": "Herstellen",
+          "reshaping": "Omvormen",
+          "appending": "Schijven toevoegen",
+          "migrating": "Migreren",
+          "fsexpanding": "Bestandssysteem uitbreiden",
+          "fsiniting": "Bestandssysteem aanmaken",
+          "creating": "Aanmaken",
+          "degraded": "Gedegradeerd",
+          "failed": "Uitgevallen",
+          "inactive": "Inactief",
+          "locked": "Vergrendeld",
+          "protected": "Beveiligd",
+          "removed": "Verwijderd",
+          "corrupted": "Beschadigd"
+        }
+      },
+      "volume_sync_progress": {
+        "name": "Synchronisatievoortgang {volume}"
+      },
+      "volume_total": {
+        "name": "Capaciteit {volume}"
+      },
+      "volume_used": {
+        "name": "Gebruikte ruimte {volume}"
+      },
+      "volume_used_percent": {
+        "name": "Gebruik van {volume}"
+      }
+    },
+    "switch": {
+      "app": {
+        "name": "{app}"
+      }
+    },
+    "update": {
+      "app_update": {
+        "name": "Update voor {app}"
+      },
+      "firmware": {
+        "name": "ADM"
+      }
+    }
+  },
+  "exceptions": {
+    "action_failed": {
+      "message": "De NAS kon dit niet uitvoeren: {error}"
+    },
+    "adm_required": {
+      "message": "Hiervoor is de ADM-webinterface nodig, maar die is niet ingesteld."
+    },
+    "invalid_auth": {
+      "message": "ADM accepteert de opgeslagen aanmeldgegevens niet meer."
+    },
+    "nas_busy": {
+      "message": "De NAS is bezig ({task}) en mag niet worden onderbroken. Probeer het opnieuw als de taak klaar is."
+    },
+    "update_failed": {
+      "message": "Het uitlezen van de NAS is mislukt: {error}"
+    },
+    "wrong_device": {
+      "message": "Op dit adres werd NAS {expected} verwacht, maar NAS {found} gevonden."
+    }
+  },
+  "issues": {
+    "wrong_device": {
+      "title": "{title} reageert als een andere NAS",
+      "description": "Het adres van {title} hoort nu bij de NAS met serienummer {found}, niet bij {expected}. Wijzig het adres via de optie ‘Opnieuw configureren’ van de integratie, of verwijder de NAS en voeg deze opnieuw toe."
+    },
+    "snmp_fallback": {
+      "title": "{title} wordt via SNMP uitgelezen omdat ADM niet reageert",
+      "description": "De ADM-webinterface reageert al meer dan 5 minuten niet op sommige of alle verzoeken van Home Assistant aan {title}, dus valt SNMP in. Alles wat alleen ADM levert, zoals apps, back-uptaken en firmware-updates, en ook de knoppen en schakelaars werken mogelijk niet totdat ADM weer reageert.\n\nADM wordt mogelijk opnieuw opgestart of is bezig. Als dit begon na een ADM-update, heeft die update mogelijk de ADM-webinterface gewijzigd: controleer of er een update voor deze integratie is. In de logboeken van Home Assistant staat voor welke meetwaarden SNMP invalt en wat de laatste fout van ADM was. Deze melding verdwijnt vanzelf zodra ADM weer reageert."
+    }
+  }
+}

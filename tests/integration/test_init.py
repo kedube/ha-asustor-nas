@@ -14,6 +14,7 @@ from pytest_homeassistant_custom_component.test_util.aiohttp import (
 
 from custom_components.asustor import async_remove_config_entry_device
 from custom_components.asustor.aioasustor import (
+    Disk,
     NasData,
     NetworkInterface,
     SourceData,
@@ -51,6 +52,7 @@ from tests.payloads import (
 
 LOGIN_KEY = ("post", "login.cgi", "act=login")
 SYSINFO_KEY = ("post", "information/sysinfo.cgi", "act=sys")
+DISK_LIST_KEY = ("post", "storageManager/disk_smart.cgi", "act=list")
 
 
 async def test_setup_and_unload(
@@ -157,6 +159,56 @@ async def test_only_missing_drives_can_be_removed(
     assert not await async_remove_config_entry_device(hass, config_entry, nas)
     assert not await async_remove_config_entry_device(hass, config_entry, present)
     assert await async_remove_config_entry_device(hass, config_entry, gone)
+
+
+async def test_drives_can_be_removed_while_the_nas_is_off(
+    hass: HomeAssistant,
+    aioclient_mock: AiohttpClientMocker,
+    config_entry: MockConfigEntry,
+) -> None:
+    """Home Assistant asks whatever state the entry is in."""
+    register_adm(aioclient_mock, {SYSINFO_KEY: reply(status=500)})
+    config_entry.add_to_hass(hass)
+    registry = dr.async_get(hass)
+    nas = registry.async_get_or_create(
+        config_entry_id=config_entry.entry_id, identifiers={(DOMAIN, SERIAL)}
+    )
+    gone = registry.async_get_or_create(
+        config_entry_id=config_entry.entry_id,
+        identifiers={(DOMAIN, disk_device_id(SERIAL, "m_2_6"))},
+    )
+    await hass.config_entries.async_setup(config_entry.entry_id)
+    await hass.async_block_till_done()
+    assert config_entry.state is ConfigEntryState.SETUP_RETRY
+
+    assert not await async_remove_config_entry_device(hass, config_entry, nas)
+    assert await async_remove_config_entry_device(hass, config_entry, gone)
+
+
+@pytest.mark.parametrize("loaded", [True, False])
+async def test_repair_issue_goes_with_the_nas(
+    hass: HomeAssistant,
+    aioclient_mock: AiohttpClientMocker,
+    config_entry: MockConfigEntry,
+    loaded: bool,
+) -> None:
+    """Deleting the NAS, as the issue advises, also clears the issue."""
+    other_nas = {SYSINFO_KEY: {**SYSINFO, "serial": "AS0000000000OTHR"}}
+    register_adm(aioclient_mock, None if loaded else other_nas)
+    await setup_entry(hass, config_entry)
+    if loaded:
+        aioclient_mock.clear_requests()
+        register_adm(aioclient_mock, other_nas)
+        await config_entry.runtime_data.async_refresh()
+    else:  # found at start-up: the entry never loads
+        assert config_entry.state is ConfigEntryState.SETUP_RETRY
+    issues = ir.async_get(hass)
+    issue_id = f"wrong_device_{config_entry.entry_id}"
+    assert issues.async_get_issue(DOMAIN, issue_id) is not None
+
+    await hass.config_entries.async_remove(config_entry.entry_id)
+    await hass.async_block_till_done()
+    assert issues.async_get_issue(DOMAIN, issue_id) is None
 
 
 async def test_snmp_as_a_second_source(
@@ -373,6 +425,42 @@ async def test_snmp_standing_in_raises_a_repair_issue(
     register_adm(adm)
     await coordinator.async_refresh()
     assert issues.async_get_issue(DOMAIN, issue_id) is None
+
+
+async def test_snmp_standing_in_keeps_drive_details(
+    hass: HomeAssistant, adm: AiohttpClientMocker, snmp: MagicMock
+) -> None:
+    """SNMP knows no drive serials; standing in, it must not wipe ADM's."""
+    snmp.async_fetch.return_value = SourceData(
+        system=SystemInfo(serial=SERIAL),
+        disks={
+            f"disk{number}": Disk(
+                key=f"disk{number}",
+                bay=f"Disk{number}",
+                model="Samsung SSD 990 PRO 2TB",
+                number=number,
+            )
+            for number in (32, 33)
+        },
+    )
+    entry = _snmp_entry()
+    await setup_entry(hass, entry)
+    registry = dr.async_get(hass)
+    drive = registry.async_get_device_by_identifier(
+        (DOMAIN, disk_device_id(SERIAL, "m_2_1")), entry.entry_id
+    )
+    assert drive is not None
+    assert drive.serial_number == "S000000000001"
+
+    # ADM's drive list stops answering; SNMP stands in for the drives.
+    adm.clear_requests()
+    register_adm(adm, {DISK_LIST_KEY: reply(status=500)})
+    await entry.runtime_data.async_refresh()
+    await hass.async_block_till_done()
+    assert entry.runtime_data.data.sources["disks"] == "snmp"
+    drive = registry.async_get(drive.id)
+    assert drive is not None
+    assert drive.serial_number == "S000000000001"
 
 
 async def test_snmp_standing_in_for_part_of_adm(

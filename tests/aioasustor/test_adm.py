@@ -69,9 +69,11 @@ from tests.payloads import (
     NOW,
     NVME_SMART,
     PASSPORT,
+    ROUTES,
     SERIAL,
     SID,
     SYSINFO,
+    UPS,
     calls,
     no_secrets,
     register_adm,
@@ -685,6 +687,45 @@ async def test_fetch_raises_authentication_errors(
     register_adm(mocker, {("post", "external/extups.cgi", "act=get"): kicked})
     with pytest.raises(AsustorAuthenticationError):
         await make_client(session).async_fetch()
+
+
+async def test_ended_session_and_changed_password_cost_one_login(
+    mocker: AiohttpClientMocker, session: aiohttp.ClientSession
+) -> None:
+    """ADM Defender blocks addresses after failed logins, so a poll must not
+    log in again once for each of its parallel reads."""
+    attempts = 0
+
+    async def login(method: str, url: Any, data: Any) -> Any:
+        nonlocal attempts
+        attempts += 1
+        # The first login works; then the password is changed on the NAS.
+        payload = LOGIN if attempts == 1 else {"success": False, "error_code": 5001}
+        return AiohttpClientMockResponse(method, url, json=payload)
+
+    ended = reply(side_effect=answer({"success": False, "error_code": 5000}))
+    register_adm(
+        mocker,
+        {LOGIN_KEY: reply(side_effect=login)}
+        | {key: ended for key in ROUTES if key[1] != "login.cgi"},
+    )
+    client = make_client(session)
+    await client.async_login()  # a session, and a passport
+    with pytest.raises(AsustorAuthenticationError):
+        await client.async_fetch()  # ADM has ended that session
+    assert attempts == 3  # the first login, then the passport and the password
+
+
+async def test_reading_that_is_not_a_number_is_dropped(
+    mocker: AiohttpClientMocker, session: aiohttp.ClientSession
+) -> None:
+    """JSON allows NaN; one such value must not fail the whole poll."""
+    body = json.dumps({**UPS, "timeleft": float("nan")})
+    register_adm(mocker, {("post", "external/extups.cgi", "act=get"): reply(text=body)})
+    data = await make_client(session).async_fetch()
+    assert data.system.serial == SERIAL
+    assert data.ups is not None
+    assert data.ups.runtime_seconds is None
 
 
 async def test_fetch_needs_a_serial(

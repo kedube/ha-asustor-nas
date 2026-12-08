@@ -5,7 +5,9 @@ the health and load of each NAS (CPU, memory, temperatures, fans, drives,
 volumes, network ports, UPS), the state of its apps, backup jobs and
 DataSync Center syncs, and tells you when ADM or an app has an update. From Home Assistant you can
 restart, shut down, sleep or wake the NAS, turn apps on and off, and install
-updates.
+updates. A [sidebar panel](#sidebar-panel) shows all of it page by page,
+the way ADM lays it out, and a [dashboard card](#dashboard-card) shows a
+NAS and its drive bays at a glance.
 
 It was written from scratch for this project and is not made or endorsed by
 ASUSTOR. It reads the NAS two ways:
@@ -136,6 +138,102 @@ has stood in for ADM, or for part of it, for more than 5 minutes, a repair
 under **Settings > System > Repairs** says so. It goes away by itself once
 ADM answers again.
 
+## Sidebar panel
+
+The integration adds an **Asustor NAS** panel to the sidebar of
+administrators. With more than one NAS, pick one at the top. The panel has
+a page for each part of the NAS:
+
+- **Overview**: the NAS's front with a light for each drive bay, and a box
+  for each expansion unit; the NAS's health; CPU, memory, network and
+  temperature over the last hour; volumes, drives, and what needs your
+  attention.
+- **Storage**: each volume's RAID level, use and sync progress, and a table
+  of the drives. Select a drive, in the picture or the table, for its
+  health, temperature over the last 24 hours, wear (NVMe drives) and
+  entities.
+- **Network**: each port's link, addresses and throughput over the last
+  hour.
+- **System**: about the NAS, its ADM update and where each reading comes
+  from (ADM or SNMP); a hardware monitor with temperatures, processor cores,
+  memory and fans; and the power buttons and UPS.
+- **Apps**: installed apps and their updates. Start and stop apps here.
+- **Backup and sync**: backup jobs and DataSync Center connections.
+
+The panel shows entity states, so units and number formats follow your
+settings, and it acts through the entities. App switches and the Sleep
+button are disabled at first: select one in the panel to open its entity,
+where you can enable it. Restart, shut down and sleep ask before they act.
+The panel follows your theme, light or dark, and fits a phone.
+
+Every NAS shows in the panel at first. To leave one out, open it under
+**Settings > Devices & services**, choose **Configure**, and turn off
+**Show in the sidebar panel**. When no NAS shows in it, the panel leaves
+the sidebar for everyone; the dashboard card works either way. To hide the
+panel from your own sidebar only, edit the sidebar, as for any panel.
+
+Users who are not administrators do not get the panel. The dashboard card
+works for them: it opens an entity's dialog where it would open the panel.
+
+## Dashboard card
+
+The **Asustor NAS** card shows a NAS at a glance: its health, drive bays,
+load over the last hour, volumes and network throughput, and the most
+pressing issue. It loads with the integration, so there is no resource to
+add: pick it in a dashboard's card picker. Select a part of the card to
+open the matching page of the panel, or the entity's dialog when the panel
+does not show the NAS.
+
+The card's editor has these options; in YAML:
+
+```yaml
+type: custom:asustor-nas-card
+device_id: 0123456789abcdef0123456789abcdef # optional
+show_network: false
+```
+
+| Option | Default | Notes |
+| --- | --- | --- |
+| `device_id` | The first NAS | The NAS's device, or one of its drives' |
+| `name` | The NAS's name | |
+| `show_drives` | `true` | The drive bays |
+| `show_resources` | `true` | CPU, memory and temperature |
+| `show_volumes` | `true` | Each volume's use |
+| `show_network` | `true` | Throughput of the first connected port |
+
+With only `show_drives` on, the card is just the drive bays and their
+lights.
+
+## Languages
+
+The integration, the sidebar panel and the card speak English, Chinese
+(Simplified and Traditional), Czech, Danish, Dutch, Finnish, French,
+German, Hungarian, Italian, Norwegian Bokmål, Polish, Portuguese (Brazil
+and Portugal), Romanian, Russian, Spanish, Swedish and Ukrainian: the
+languages of most Home Assistant installations. They follow the language
+in your Home Assistant profile, and show English for any other. Names you
+gave things in ADM, such as volumes, apps and backup jobs, appear as ADM
+reports them, as do messages from the NAS itself.
+
+The translations were drafted with the help of AI, using Home Assistant's
+own wording for its menus and terms. If something reads wrong in your
+language, please open an issue or a pull request.
+
+To correct or add a language, edit or add both files, named with Home
+Assistant's code for the language (`de`, `pt-BR`, `zh-Hant`):
+
+- `custom_components/asustor/translations/<code>.json`, for setup, options,
+  entities and messages, translated from `en.json` beside it;
+- `frontend/src/translations/<code>.json`, for the panel and card,
+  translated from `en.json` beside it. A new language also needs a line in
+  `LOADERS` in `frontend/src/localize.ts`, then `npm run build` (see
+  [Development](#development)).
+
+Keep placeholders such as `{volume}` as they are. Words that change with a
+number use the plural syntax Home Assistant's own translations use:
+`{count, plural, one {# app} other {# apps}}`. The tests check that every
+translation has all of English's strings, with the same placeholders.
+
 ## Requirements
 
 - An ASUSTOR NAS with ADM 4.0 or later (developed against ADM 5.1 on a
@@ -214,8 +312,8 @@ address.
    does not use traps: tick only **Critical** and enter the NAS's own IP
    address, so the traps never leave the NAS.
 2. In Home Assistant, open the NAS under **Settings > Devices & services**,
-   choose **Configure**, turn on **Also read the NAS over SNMP**, and enter
-   the same settings:
+   choose **Configure**, turn on **Also read the NAS over SNMP** in the
+   **SNMP** section, and enter the same settings:
    - **SNMP version**: SNMPv1, SNMPv2c or SNMPv3, and the **SNMP port**
      (161 unless you changed it).
    - SNMPv1 and v2c: the **Community**.
@@ -237,11 +335,12 @@ integration.
 
 ## Removal
 
-1. Go to **Settings > Devices & services**, open **Asustor NAS**, and choose
-   **Delete** on each NAS.
-2. If you installed it with HACS, remove the integration in HACS as well and
+1. Remove any Asustor NAS cards from your dashboards.
+2. Go to **Settings > Devices & services**, open **Asustor NAS**, and choose
+   **Delete** on each NAS. The panel leaves the sidebar with the last NAS.
+3. If you installed it with HACS, remove the integration in HACS as well and
    restart Home Assistant.
-3. Optionally delete the ADM account you made for Home Assistant, and turn
+4. Optionally delete the ADM account you made for Home Assistant, and turn
    SNMP off in ADM if nothing else uses it.
 
 ## How data is updated
@@ -334,6 +433,28 @@ uv pip install --python .venv/bin/python -r requirements_test.txt
 .venv/bin/pytest
 .venv/bin/ruff check . && .venv/bin/ruff format --check . && .venv/bin/mypy
 ```
+
+The panel and card are written in TypeScript with
+[Lit](https://lit.dev) in `frontend/`. Their built files in
+`custom_components/asustor/frontend/` are committed, so the integration
+needs no build step; CI checks they match the sources. With
+[Node.js](https://nodejs.org) 24 or later:
+
+```sh
+cd frontend
+npm ci
+npm run check   # type check
+npm test        # unit tests
+npm run build   # build into custom_components/asustor/frontend
+npm run demo    # demo page: http://127.0.0.1:5173
+```
+
+The demo page runs the panel and card against a stand-in for Home
+Assistant with two made-up NAS, and rebuilds as you edit. Add to its
+address `?theme=light` or `?theme=dark`, `&issues` for a NAS with
+problems, `&narrow` for the phone layout, `&user` to see it as a user who
+is not an administrator, `&still` to hold the readings still, and
+`&lang=de` (or another language's code) to see it in another language.
 
 The client library lives in `custom_components/asustor/aioasustor/` and has
 no Home Assistant imports, so it can be published to PyPI on its own later,

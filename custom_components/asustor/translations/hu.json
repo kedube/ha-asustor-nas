@@ -1,0 +1,423 @@
+{
+  "config": {
+    "flow_title": "{name}",
+    "step": {
+      "user": {
+        "description": "Csatlakozzon a NAS ADM webes felületéhez egy olyan fiókkal, amely a rendszergazdák csoportjába tartozik.",
+        "data": {
+          "host": "Hoszt",
+          "port": "Port",
+          "ssl": "HTTPS használata",
+          "verify_ssl": "TLS-tanúsítvány ellenőrzése",
+          "username": "Felhasználónév",
+          "password": "Jelszó"
+        },
+        "data_description": {
+          "host": "A NAS hosztneve vagy IP-címe.",
+          "port": "Az ADM webes felületének portja: HTTPS esetén 8001, HTTP esetén 8000, hacsak nem módosította.",
+          "ssl": "Csatlakozás HTTPS-en keresztül. Csak akkor kapcsolja ki, ha az ADM csak titkosítatlan HTTP-t használ.",
+          "verify_ssl": "Az ADM önaláírt tanúsítványt használ, hacsak nem telepített sajátot, ezért ez alapértelmezés szerint ki van kapcsolva.",
+          "username": "A rendszergazdák csoportjába tartozó ADM-fiók.",
+          "password": "A fiók jelszava."
+        }
+      },
+      "two_factor": {
+        "title": "Kétlépcsős azonosítás",
+        "description": "Ez a fiók kétlépcsős azonosítást használ. Adja meg a hitelesítő alkalmazásban látható aktuális kódot. A Home Assistant megőrzi az ADM bejelentkezési tokenjét, így később nem kér újra kódot.",
+        "data": {
+          "otp": "Ellenőrző kód"
+        },
+        "data_description": {
+          "otp": "A hitelesítő alkalmazásban megjelenő 6 jegyű kód."
+        }
+      },
+      "zeroconf_confirm": {
+        "description": "A Home Assistant talált egy NAS-t: {name} ({host}). A beállításához jelentkezzen be egy olyan fiókkal, amely az ADM rendszergazdák csoportjába tartozik.",
+        "data": {
+          "username": "Felhasználónév",
+          "password": "Jelszó"
+        },
+        "data_description": {
+          "username": "A rendszergazdák csoportjába tartozó ADM-fiók.",
+          "password": "A fiók jelszava."
+        }
+      },
+      "reauth_confirm": {
+        "title": "Ismételt bejelentkezés: {name}",
+        "description": "Az ADM már nem fogadja el a(z) {name} mentett bejelentkezési adatait. Adja meg újra a fiók jelszavát.",
+        "data": {
+          "username": "Felhasználónév",
+          "password": "Jelszó"
+        },
+        "data_description": {
+          "username": "A rendszergazdák csoportjába tartozó ADM-fiók.",
+          "password": "A fiók jelszava."
+        }
+      },
+      "reconfigure": {
+        "description": "Módosítsa, hogyan csatlakozzon a Home Assistant a NAS-hoz.",
+        "data": {
+          "host": "Hoszt",
+          "port": "Port",
+          "ssl": "HTTPS használata",
+          "verify_ssl": "TLS-tanúsítvány ellenőrzése"
+        },
+        "data_description": {
+          "host": "A NAS hosztneve vagy IP-címe.",
+          "port": "Az ADM webes felületének portja: HTTPS esetén 8001, HTTP esetén 8000, hacsak nem módosította.",
+          "ssl": "Csatlakozás HTTPS-en keresztül. Csak akkor kapcsolja ki, ha az ADM csak titkosítatlan HTTP-t használ.",
+          "verify_ssl": "Az ADM önaláírt tanúsítványt használ, hacsak nem telepített sajátot, ezért ez alapértelmezés szerint ki van kapcsolva."
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Sikertelen csatlakozás. Ellenőrizze a hosztot, a portot és a HTTPS-beállítást. Több sikertelen bejelentkezés után az ADM Defender egy időre letilthatja ezt a címet.",
+      "invalid_auth": "Érvénytelen felhasználónév vagy jelszó.",
+      "invalid_code": "Az ADM nem fogadta el az ellenőrző kódot. A kódok 30 másodpercenként változnak; próbálja meg az aktuálisat.",
+      "not_admin": "A fiók nem tartozik az ADM rendszergazdák csoportjába.",
+      "invalid_response": "Az eszköz válaszolt, de nem úgy, mint egy ADM-et futtató ASUSTOR NAS.",
+      "unknown": "Váratlan hiba"
+    },
+    "abort": {
+      "already_configured": "Az eszköz már konfigurálva van",
+      "already_in_progress": "A konfigurálás már folyamatban van. Fejezze be a meglévő konfigurálást, mielőtt újrakezdené.",
+      "reauth_successful": "Az újrahitelesítés sikeres volt",
+      "reconfigure_successful": "Az újrakonfigurálás sikeres volt",
+      "wrong_device": "Ez a cím egy másik NAS-hoz tartozik, mint amelyik itt be van állítva.",
+      "not_asustor": "A felderített eszköz nem ASUSTOR NAS-ként azonosította magát."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "data": {
+          "sidebar_panel": "Megjelenítés az oldalsáv paneljén"
+        },
+        "data_description": {
+          "sidebar_panel": "Megjeleníti ezt a NAS-t az oldalsávban található Asustor NAS panelen, amelyet csak a rendszergazdák látnak. Ha egyetlen NAS sem jelenik meg rajta, a panel eltűnik az oldalsávból. Az irányítópult-kártya mindkét esetben működik."
+        },
+        "sections": {
+          "snmp": {
+            "name": "SNMP",
+            "description": "A NAS adatai opcionálisan SNMP-n keresztül is lekérdezhetők. Ha az ADM webes felülete nem válaszol, az érzékelők SNMP-n keresztül frissülnek tovább. Előbb kapcsolja be az SNMP-t az ADM Szolgáltatások menüpontjában.",
+            "data": {
+              "snmp_enabled": "A NAS lekérdezése SNMP-n keresztül is",
+              "snmp_version": "SNMP-verzió",
+              "snmp_port": "SNMP-port"
+            },
+            "data_description": {
+              "snmp_enabled": "Hagyja kikapcsolva, hacsak nem kapcsolta be az SNMP-t az ADM-ben.",
+              "snmp_version": "Az ADM-ben beállított verzió. Az SNMPv3 a biztonságos választás.",
+              "snmp_port": "Az SNMP-ügynök UDP-portja, alapértelmezés szerint 161."
+            }
+          }
+        }
+      },
+      "snmp_community": {
+        "title": "SNMPv1 és v2c",
+        "data": {
+          "snmp_community": "Közösség"
+        },
+        "data_description": {
+          "snmp_community": "Az ADM-ben beállított, csak olvasható közösség."
+        }
+      },
+      "snmp_v3": {
+        "title": "SNMPv3",
+        "data": {
+          "snmp_username": "Felhasználónév",
+          "snmp_auth_protocol": "Hitelesítési protokoll",
+          "snmp_auth_key": "Hitelesítési jelszó",
+          "snmp_priv_protocol": "Titkosítási protokoll",
+          "snmp_priv_key": "Titkosítási jelszó"
+        },
+        "data_description": {
+          "snmp_username": "Az ADM-ben beállított SNMPv3-felhasználó.",
+          "snmp_auth_protocol": "A kérések aláírásának módja.",
+          "snmp_auth_key": "Az ADM-ben beállított SNMPv3-jelszó.",
+          "snmp_priv_protocol": "A kérések titkosításának módja.",
+          "snmp_priv_key": "A titkosítási jelszó; gyakran megegyezik a hitelesítési jelszóval."
+        }
+      }
+    },
+    "error": {
+      "snmp_cannot_connect": "A NAS nem válaszolt SNMP-n keresztül. Ellenőrizze, hogy az SNMP be van-e kapcsolva az ADM-ben, és hogy a verzió és a hitelesítő adatok egyeznek-e.",
+      "snmp_no_serial": "Az eszköz válaszolt SNMP-n keresztül, de nem adott meg ASUSTOR sorozatszámot.",
+      "snmp_wrong_device": "Ezen a címen egy másik NAS válaszolt SNMP-n keresztül."
+    }
+  },
+  "selector": {
+    "snmp_version": {
+      "options": {
+        "v1": "SNMPv1",
+        "v2c": "SNMPv2c",
+        "v3": "SNMPv3"
+      }
+    },
+    "snmp_auth_protocol": {
+      "options": {
+        "none": "Nincs",
+        "md5": "MD5",
+        "sha": "SHA",
+        "sha256": "SHA-256"
+      }
+    },
+    "snmp_priv_protocol": {
+      "options": {
+        "none": "Nincs",
+        "des": "DES",
+        "aes": "AES"
+      }
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "datasync_problem": {
+        "name": "DataSync {connection} probléma"
+      },
+      "disk_problem": {
+        "name": "Meghajtóprobléma"
+      },
+      "network_link": {
+        "name": "{port} kapcsolat"
+      },
+      "ups_on_battery": {
+        "name": "UPS akkumulátoros üzemben"
+      },
+      "volume_degraded": {
+        "name": "{volume} probléma"
+      }
+    },
+    "button": {
+      "shutdown": {
+        "name": "Leállítás"
+      },
+      "sleep": {
+        "name": "Alvó mód"
+      },
+      "wake": {
+        "name": "Ébresztés"
+      }
+    },
+    "sensor": {
+      "backup_last_run": {
+        "name": "{job} biztonsági mentés utolsó futása"
+      },
+      "backup_next_run": {
+        "name": "{job} biztonsági mentés következő futása"
+      },
+      "backup_status": {
+        "name": "{job} biztonsági mentés",
+        "state": {
+          "finished": "Befejezve",
+          "warning": "Figyelmeztetésekkel befejezve",
+          "failed": "Sikertelen",
+          "running": "Fut",
+          "aborted": "Megszakítva",
+          "never_run": "Még nem futott"
+        }
+      },
+      "cpu_core_usage": {
+        "name": "{core}. CPU-mag használata"
+      },
+      "cpu_temperature": {
+        "name": "CPU-hőmérséklet"
+      },
+      "cpu_usage": {
+        "name": "CPU-használat"
+      },
+      "datasync_next_sync": {
+        "name": "DataSync {connection} következő szinkronizálása"
+      },
+      "datasync_status": {
+        "name": "DataSync {connection}",
+        "state": {
+          "done": "Naprakész",
+          "syncing": "Szinkronizálás",
+          "pause": "Szünetel",
+          "scheduled": "Ütemezett",
+          "auth_failed": "Engedély visszavonva vagy lejárt",
+          "lost_local_folder": "Hiányzik a helyi mappa",
+          "lost_remote_folder": "Hiányzik a távoli mappa",
+          "local_no_space": "Megtelt a helyi tárhely",
+          "remote_no_space": "Megtelt a távoli tárhely",
+          "disconnected": "Leválasztva",
+          "ezsync_volume_failed": "A NAS-kötet nem érhető el",
+          "dropbox_invalid_root": "Megváltozott a Dropbox-fiók típusa"
+        }
+      },
+      "datasync_unsynced_files": {
+        "name": "DataSync {connection} nem szinkronizált fájlok"
+      },
+      "disk_life_left": {
+        "name": "Hátralévő élettartam"
+      },
+      "disk_size": {
+        "name": "Kapacitás"
+      },
+      "disk_smart_status": {
+        "name": "S.M.A.R.T.-állapot",
+        "state": {
+          "healthy": "Egészséges",
+          "normal": "Normál",
+          "risky": "Kockázatos",
+          "dangerous": "Veszélyes",
+          "bad": "Rossz"
+        }
+      },
+      "disk_status": {
+        "name": "Állapot",
+        "state": {
+          "good": "Jó",
+          "normal": "Normál",
+          "idle": "Tétlen",
+          "sync": "Szinkronban",
+          "spare": "Tartalék",
+          "waiting": "Várakozás",
+          "rebuilding": "Újraépítés",
+          "fsiniting": "Fájlrendszer létrehozása",
+          "inactive": "Inaktív",
+          "abnormal": "Rendellenes",
+          "faulty": "Hibás",
+          "faulty_spare": "Hibás tartalék",
+          "faulty_spare_rebuilding": "Hibás tartalék, újraépítés",
+          "removed": "Eltávolítva"
+        }
+      },
+      "disk_temperature": {
+        "name": "Hőmérséklet"
+      },
+      "disk_written": {
+        "name": "Írt adatmennyiség"
+      },
+      "fan_speed": {
+        "name": "{fan}. ventilátor fordulatszáma"
+      },
+      "lan_chip_temperature": {
+        "name": "Hálózati chip hőmérséklete"
+      },
+      "last_boot": {
+        "name": "Utolsó rendszerindítás"
+      },
+      "memory_total": {
+        "name": "Telepített memória"
+      },
+      "memory_usage": {
+        "name": "Memóriahasználat"
+      },
+      "network_download": {
+        "name": "{port} letöltés"
+      },
+      "network_link_speed": {
+        "name": "{port} kapcsolati sebesség"
+      },
+      "network_received": {
+        "name": "{port} fogadott adatok"
+      },
+      "network_sent": {
+        "name": "{port} küldött adatok"
+      },
+      "network_upload": {
+        "name": "{port} feltöltés"
+      },
+      "system_temperature": {
+        "name": "Rendszerhőmérséklet"
+      },
+      "ups_battery": {
+        "name": "UPS-akkumulátor"
+      },
+      "ups_runtime": {
+        "name": "UPS akkumulátoros üzemideje"
+      },
+      "volume_file_system": {
+        "name": "{volume} fájlrendszer"
+      },
+      "volume_free": {
+        "name": "{volume} szabad hely"
+      },
+      "volume_raid_level": {
+        "name": "{volume} RAID-szint"
+      },
+      "volume_status": {
+        "name": "{volume} állapot",
+        "state": {
+          "healthy": "Egészséges",
+          "clean": "Tiszta",
+          "active": "Aktív",
+          "checking": "Ellenőrzés",
+          "resyncing": "Újraszinkronizálás",
+          "rebuilding": "Újraépítés",
+          "recovering": "Helyreállítás",
+          "reshaping": "Átalakítás",
+          "appending": "Meghajtók hozzáadása",
+          "migrating": "Migrálás",
+          "fsexpanding": "Fájlrendszer bővítése",
+          "fsiniting": "Fájlrendszer létrehozása",
+          "creating": "Létrehozás",
+          "degraded": "Leromlott",
+          "failed": "Meghibásodott",
+          "inactive": "Inaktív",
+          "locked": "Zárolt",
+          "protected": "Védett",
+          "removed": "Eltávolítva",
+          "corrupted": "Sérült"
+        }
+      },
+      "volume_sync_progress": {
+        "name": "{volume} szinkronizálás előrehaladása"
+      },
+      "volume_total": {
+        "name": "{volume} kapacitás"
+      },
+      "volume_used": {
+        "name": "{volume} foglalt hely"
+      },
+      "volume_used_percent": {
+        "name": "{volume} kihasználtság"
+      }
+    },
+    "switch": {
+      "app": {
+        "name": "{app}"
+      }
+    },
+    "update": {
+      "app_update": {
+        "name": "{app} frissítés"
+      },
+      "firmware": {
+        "name": "ADM"
+      }
+    }
+  },
+  "exceptions": {
+    "action_failed": {
+      "message": "A NAS nem tudta végrehajtani a műveletet: {error}"
+    },
+    "adm_required": {
+      "message": "Ehhez az ADM webes felületére van szükség, amely nincs beállítva."
+    },
+    "invalid_auth": {
+      "message": "Az ADM már nem fogadja el a mentett bejelentkezési adatokat."
+    },
+    "nas_busy": {
+      "message": "A NAS foglalt ({task}), és nem szabad megszakítani. Próbálja újra, ha végzett."
+    },
+    "update_failed": {
+      "message": "A NAS lekérdezése nem sikerült: {error}"
+    },
+    "wrong_device": {
+      "message": "Ezen a címen a(z) {expected} sorozatszámú NAS volt várható, de a(z) {found} sorozatszámú található."
+    }
+  },
+  "issues": {
+    "wrong_device": {
+      "title": "Egy másik NAS válaszol a(z) {title} címén",
+      "description": "A(z) {title} címe most a(z) {found} sorozatszámú NAS-hoz tartozik, nem a(z) {expected} sorozatszámúhoz. Módosítsa a címet az integráció Újrakonfigurálás lehetőségével, vagy törölje, majd adja hozzá újra a NAS-t."
+    },
+    "snmp_fallback": {
+      "title": "A(z) {title} adatai SNMP-n keresztül érkeznek, mert az ADM nem válaszol",
+      "description": "A(z) {title} ADM webes felülete több mint 5 perce nem válaszol a Home Assistant kéréseinek egy részére vagy egészére, ezért az SNMP helyettesíti. Mindaz, amit csak az ADM biztosít – például az alkalmazások, a biztonsági mentési feladatok és a firmware-frissítések –, valamint a gombok és a kapcsolók nem feltétlenül működnek, amíg az ADM újra nem válaszol.\n\nLehet, hogy az ADM éppen újraindul, vagy foglalt. Ha ez egy ADM-frissítés után kezdődött, a frissítés megváltoztathatta az ADM webes felületét: nézze meg, van-e frissítés ehhez az integrációhoz. A Home Assistant naplójából kiderül, mely értékeket helyettesíti az SNMP, és mi volt az ADM utolsó hibája. Ez az üzenet magától eltűnik, amint az ADM újra válaszol."
+    }
+  }
+}

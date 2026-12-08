@@ -1,0 +1,423 @@
+{
+  "config": {
+    "flow_title": "{name}",
+    "step": {
+      "user": {
+        "description": "Připojte se k webovému rozhraní ADM na zařízení NAS pomocí účtu ze skupiny správců.",
+        "data": {
+          "host": "Hostitel",
+          "port": "Port",
+          "ssl": "Použít HTTPS",
+          "verify_ssl": "Ověřit certifikát TLS",
+          "username": "Uživatelské jméno",
+          "password": "Heslo"
+        },
+        "data_description": {
+          "host": "Název hostitele nebo IP adresa zařízení NAS.",
+          "port": "Port webového rozhraní ADM: 8001 pro HTTPS nebo 8000 pro HTTP, pokud jste ho nezměnili.",
+          "ssl": "Připojení přes HTTPS. Vypněte jen v případě, že ADM poskytuje rozhraní pouze přes nešifrované HTTP.",
+          "verify_ssl": "ADM používá certifikát s vlastním podpisem, pokud jste nenainstalovali jiný, proto je tato volba ve výchozím nastavení vypnutá.",
+          "username": "Účet ADM ve skupině správců.",
+          "password": "Heslo k účtu."
+        }
+      },
+      "two_factor": {
+        "title": "Dvoufázové ověření",
+        "description": "Tento účet používá dvoufázové ověření. Zadejte aktuální kód z ověřovací aplikace. Home Assistant si uchová přihlašovací token ADM, takže kód už znovu potřebovat nebude.",
+        "data": {
+          "otp": "Ověřovací kód"
+        },
+        "data_description": {
+          "otp": "6místný kód z ověřovací aplikace."
+        }
+      },
+      "zeroconf_confirm": {
+        "description": "Home Assistant našel zařízení NAS {name} na adrese {host}. Pro nastavení se přihlaste účtem ze skupiny správců ADM.",
+        "data": {
+          "username": "Uživatelské jméno",
+          "password": "Heslo"
+        },
+        "data_description": {
+          "username": "Účet ADM ve skupině správců.",
+          "password": "Heslo k účtu."
+        }
+      },
+      "reauth_confirm": {
+        "title": "Znovu se přihlaste k zařízení NAS {name}",
+        "description": "ADM již nepřijímá uložené přihlašovací údaje pro zařízení NAS {name}. Zadejte znovu heslo k účtu.",
+        "data": {
+          "username": "Uživatelské jméno",
+          "password": "Heslo"
+        },
+        "data_description": {
+          "username": "Účet ADM ve skupině správců.",
+          "password": "Heslo k účtu."
+        }
+      },
+      "reconfigure": {
+        "description": "Změňte, jak se Home Assistant připojuje k zařízení NAS.",
+        "data": {
+          "host": "Hostitel",
+          "port": "Port",
+          "ssl": "Použít HTTPS",
+          "verify_ssl": "Ověřit certifikát TLS"
+        },
+        "data_description": {
+          "host": "Název hostitele nebo IP adresa zařízení NAS.",
+          "port": "Port webového rozhraní ADM: 8001 pro HTTPS nebo 8000 pro HTTP, pokud jste ho nezměnili.",
+          "ssl": "Připojení přes HTTPS. Vypněte jen v případě, že ADM poskytuje rozhraní pouze přes nešifrované HTTP.",
+          "verify_ssl": "ADM používá certifikát s vlastním podpisem, pokud jste nenainstalovali jiný, proto je tato volba ve výchozím nastavení vypnutá."
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Nepodařilo se připojit. Zkontrolujte hostitele, port a nastavení HTTPS. Po několika neúspěšných přihlášeních může ADM Defender tuto adresu na nějakou dobu zablokovat.",
+      "invalid_auth": "Neplatné uživatelské jméno nebo heslo.",
+      "invalid_code": "ADM nepřijal ověřovací kód. Kódy se mění každých 30 sekund; zadejte aktuální.",
+      "not_admin": "Účet není ve skupině správců ADM.",
+      "invalid_response": "Zařízení odpovědělo, ale ne jako NAS ASUSTOR se systémem ADM.",
+      "unknown": "Neočekávaná chyba"
+    },
+    "abort": {
+      "already_configured": "Zařízení je již nastaveno",
+      "already_in_progress": "Nastavení již probíhá. Před opětovným spuštěním dokončete stávající nastavení.",
+      "reauth_successful": "Opětovné ověření bylo úspěšné",
+      "reconfigure_successful": "Přenastavení bylo úspěšné",
+      "wrong_device": "Tato adresa patří jinému zařízení NAS, než které je zde nastavené.",
+      "not_asustor": "Zjištěné zařízení se neidentifikovalo jako NAS ASUSTOR."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "data": {
+          "sidebar_panel": "Zobrazit v postranním panelu"
+        },
+        "data_description": {
+          "sidebar_panel": "Zobrazí toto zařízení NAS na stránce Asustor NAS v postranním panelu. Stránku vidí jen správci a z postranního panelu zmizí, když na ní není žádné zařízení NAS. Karta Asustor NAS na ovládacím panelu funguje v obou případech."
+        },
+        "sections": {
+          "snmp": {
+            "name": "SNMP",
+            "description": "Volitelně lze zařízení NAS číst také přes SNMP. Pokud webové rozhraní ADM přestane odpovídat, senzory se budou dál aktualizovat přes SNMP. Nejprve zapněte SNMP v ADM v části Služby.",
+            "data": {
+              "snmp_enabled": "Číst zařízení NAS také přes SNMP",
+              "snmp_version": "Verze SNMP",
+              "snmp_port": "Port SNMP"
+            },
+            "data_description": {
+              "snmp_enabled": "Nechte vypnuté, pokud jste v ADM nezapnuli SNMP.",
+              "snmp_version": "Verze nastavená v ADM. Bezpečnou volbou je SNMPv3.",
+              "snmp_port": "Port UDP agenta SNMP, výchozí je 161."
+            }
+          }
+        }
+      },
+      "snmp_community": {
+        "title": "SNMPv1 a v2c",
+        "data": {
+          "snmp_community": "Komunita"
+        },
+        "data_description": {
+          "snmp_community": "Komunita jen pro čtení nastavená v ADM."
+        }
+      },
+      "snmp_v3": {
+        "title": "SNMPv3",
+        "data": {
+          "snmp_username": "Uživatelské jméno",
+          "snmp_auth_protocol": "Protokol ověřování",
+          "snmp_auth_key": "Heslo pro ověřování",
+          "snmp_priv_protocol": "Protokol soukromí",
+          "snmp_priv_key": "Heslo pro soukromí"
+        },
+        "data_description": {
+          "snmp_username": "Uživatel SNMPv3 nastavený v ADM.",
+          "snmp_auth_protocol": "Jak se požadavky podepisují.",
+          "snmp_auth_key": "Heslo SNMPv3 nastavené v ADM.",
+          "snmp_priv_protocol": "Jak se požadavky šifrují.",
+          "snmp_priv_key": "Heslo pro soukromí; často stejné jako heslo pro ověřování."
+        }
+      }
+    },
+    "error": {
+      "snmp_cannot_connect": "Zařízení NAS neodpovědělo přes SNMP. Zkontrolujte, že je SNMP v ADM zapnuté a že verze a přihlašovací údaje souhlasí.",
+      "snmp_no_serial": "Zařízení odpovědělo přes SNMP, ale nenahlásilo sériové číslo ASUSTOR.",
+      "snmp_wrong_device": "Na této adrese odpovědělo přes SNMP jiné zařízení NAS."
+    }
+  },
+  "selector": {
+    "snmp_version": {
+      "options": {
+        "v1": "SNMPv1",
+        "v2c": "SNMPv2c",
+        "v3": "SNMPv3"
+      }
+    },
+    "snmp_auth_protocol": {
+      "options": {
+        "none": "Žádný",
+        "md5": "MD5",
+        "sha": "SHA",
+        "sha256": "SHA-256"
+      }
+    },
+    "snmp_priv_protocol": {
+      "options": {
+        "none": "Žádný",
+        "des": "DES",
+        "aes": "AES"
+      }
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "datasync_problem": {
+        "name": "DataSync {connection}: problém"
+      },
+      "disk_problem": {
+        "name": "Problém s diskem"
+      },
+      "network_link": {
+        "name": "{port}: připojení"
+      },
+      "ups_on_battery": {
+        "name": "UPS na baterii"
+      },
+      "volume_degraded": {
+        "name": "{volume}: problém"
+      }
+    },
+    "button": {
+      "shutdown": {
+        "name": "Vypnout"
+      },
+      "sleep": {
+        "name": "Uspat"
+      },
+      "wake": {
+        "name": "Probudit"
+      }
+    },
+    "sensor": {
+      "backup_last_run": {
+        "name": "Záloha {job}: poslední běh"
+      },
+      "backup_next_run": {
+        "name": "Záloha {job}: další běh"
+      },
+      "backup_status": {
+        "name": "Záloha {job}",
+        "state": {
+          "finished": "Dokončeno",
+          "warning": "Dokončeno s varováními",
+          "failed": "Selhalo",
+          "running": "Běží",
+          "aborted": "Přerušeno",
+          "never_run": "Nikdy nespuštěno"
+        }
+      },
+      "cpu_core_usage": {
+        "name": "Využití jádra CPU {core}"
+      },
+      "cpu_temperature": {
+        "name": "Teplota CPU"
+      },
+      "cpu_usage": {
+        "name": "Využití CPU"
+      },
+      "datasync_next_sync": {
+        "name": "DataSync {connection}: další synchronizace"
+      },
+      "datasync_status": {
+        "name": "DataSync {connection}",
+        "state": {
+          "done": "Aktuální",
+          "syncing": "Synchronizace",
+          "pause": "Pozastaveno",
+          "scheduled": "Naplánováno",
+          "auth_failed": "Autorizace odvolána nebo vypršela",
+          "lost_local_folder": "Chybí místní složka",
+          "lost_remote_folder": "Chybí vzdálená složka",
+          "local_no_space": "Místní úložiště je plné",
+          "remote_no_space": "Vzdálené úložiště je plné",
+          "disconnected": "Odpojeno",
+          "ezsync_volume_failed": "Svazek NAS není dostupný",
+          "dropbox_invalid_root": "Typ účtu Dropbox se změnil"
+        }
+      },
+      "datasync_unsynced_files": {
+        "name": "DataSync {connection}: nesynchronizované soubory"
+      },
+      "disk_life_left": {
+        "name": "Zbývající životnost"
+      },
+      "disk_size": {
+        "name": "Kapacita"
+      },
+      "disk_smart_status": {
+        "name": "Stav S.M.A.R.T.",
+        "state": {
+          "healthy": "Zdravý",
+          "normal": "Normální",
+          "risky": "Rizikový",
+          "dangerous": "Nebezpečný",
+          "bad": "Špatný"
+        }
+      },
+      "disk_status": {
+        "name": "Stav",
+        "state": {
+          "good": "Dobrý",
+          "normal": "Normální",
+          "idle": "Nečinný",
+          "sync": "Synchronizovaný",
+          "spare": "Záložní",
+          "waiting": "Čekání",
+          "rebuilding": "Obnova",
+          "fsiniting": "Vytváření souborového systému",
+          "inactive": "Neaktivní",
+          "abnormal": "Abnormální",
+          "faulty": "Vadný",
+          "faulty_spare": "Vadný záložní disk",
+          "faulty_spare_rebuilding": "Vadný záložní disk, obnova",
+          "removed": "Odebraný"
+        }
+      },
+      "disk_temperature": {
+        "name": "Teplota"
+      },
+      "disk_written": {
+        "name": "Zapsaná data"
+      },
+      "fan_speed": {
+        "name": "Otáčky ventilátoru {fan}"
+      },
+      "lan_chip_temperature": {
+        "name": "Teplota síťového čipu"
+      },
+      "last_boot": {
+        "name": "Poslední spuštění"
+      },
+      "memory_total": {
+        "name": "Nainstalovaná paměť"
+      },
+      "memory_usage": {
+        "name": "Využití paměti"
+      },
+      "network_download": {
+        "name": "{port}: stahování"
+      },
+      "network_link_speed": {
+        "name": "{port}: rychlost linky"
+      },
+      "network_received": {
+        "name": "{port}: přijatá data"
+      },
+      "network_sent": {
+        "name": "{port}: odeslaná data"
+      },
+      "network_upload": {
+        "name": "{port}: nahrávání"
+      },
+      "system_temperature": {
+        "name": "Teplota systému"
+      },
+      "ups_battery": {
+        "name": "Baterie UPS"
+      },
+      "ups_runtime": {
+        "name": "Výdrž UPS"
+      },
+      "volume_file_system": {
+        "name": "{volume}: souborový systém"
+      },
+      "volume_free": {
+        "name": "{volume}: volné místo"
+      },
+      "volume_raid_level": {
+        "name": "{volume}: úroveň RAID"
+      },
+      "volume_status": {
+        "name": "{volume}: stav",
+        "state": {
+          "healthy": "Zdravý",
+          "clean": "Čistý",
+          "active": "Aktivní",
+          "checking": "Kontrola",
+          "resyncing": "Resynchronizace",
+          "rebuilding": "Obnova",
+          "recovering": "Zotavování",
+          "reshaping": "Změna rozložení",
+          "appending": "Přidávání disků",
+          "migrating": "Migrace",
+          "fsexpanding": "Rozšiřování souborového systému",
+          "fsiniting": "Vytváření souborového systému",
+          "creating": "Vytváření",
+          "degraded": "Degradovaný",
+          "failed": "Selhání",
+          "inactive": "Neaktivní",
+          "locked": "Zamčený",
+          "protected": "Chráněný",
+          "removed": "Odebraný",
+          "corrupted": "Poškozený"
+        }
+      },
+      "volume_sync_progress": {
+        "name": "{volume}: průběh synchronizace"
+      },
+      "volume_total": {
+        "name": "{volume}: kapacita"
+      },
+      "volume_used": {
+        "name": "{volume}: obsazené místo"
+      },
+      "volume_used_percent": {
+        "name": "{volume}: využití"
+      }
+    },
+    "switch": {
+      "app": {
+        "name": "{app}"
+      }
+    },
+    "update": {
+      "app_update": {
+        "name": "Aktualizace aplikace {app}"
+      },
+      "firmware": {
+        "name": "ADM"
+      }
+    }
+  },
+  "exceptions": {
+    "action_failed": {
+      "message": "Zařízení NAS to nemohlo provést: {error}"
+    },
+    "adm_required": {
+      "message": "K tomu je potřeba webové rozhraní ADM, které není nastavené."
+    },
+    "invalid_auth": {
+      "message": "ADM již nepřijímá uložené přihlašovací údaje."
+    },
+    "nas_busy": {
+      "message": "Zařízení NAS je zaneprázdněné ({task}) a nesmí být přerušeno. Zkuste to znovu, až úloha skončí."
+    },
+    "update_failed": {
+      "message": "Čtení ze zařízení NAS selhalo: {error}"
+    },
+    "wrong_device": {
+      "message": "Na této adrese se očekávalo zařízení NAS se sériovým číslem {expected}, ale bylo nalezeno {found}."
+    }
+  },
+  "issues": {
+    "wrong_device": {
+      "title": "{title} odpovídá jako jiné zařízení NAS",
+      "description": "Adresa zařízení NAS {title} nyní patří zařízení NAS se sériovým číslem {found}, nikoli {expected}. Změňte adresu pomocí volby „Přenastavit“ u integrace, nebo zařízení NAS smažte a přidejte znovu."
+    },
+    "snmp_fallback": {
+      "title": "Zařízení NAS {title} se čte přes SNMP, protože ADM neodpovídá",
+      "description": "Webové rozhraní ADM už déle než 5 minut neodpovídá na některé nebo všechny požadavky Home Assistanta na zařízení NAS {title}, a proto ho zastupuje SNMP. Vše, co poskytuje jen ADM, například aplikace, zálohovací úlohy a aktualizace firmwaru, a také tlačítka a přepínače nemusí fungovat, dokud ADM znovu neodpoví.\n\nADM se možná restartuje nebo je zaneprázdněn. Pokud to začalo po aktualizaci ADM, mohla aktualizace změnit webové rozhraní ADM: zkontrolujte, zda není k dispozici aktualizace této integrace. V protokolu Home Assistanta zjistíte, které hodnoty se čtou přes SNMP, a také poslední chybu ADM. Tato zpráva sama zmizí, jakmile ADM znovu odpoví."
+    }
+  }
+}

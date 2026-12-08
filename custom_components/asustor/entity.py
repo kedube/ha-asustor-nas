@@ -19,6 +19,7 @@ from .aioasustor import (
     AsustorBusyError,
     AsustorError,
     BackupJob,
+    DataSource,
     Disk,
     NasData,
     SyncConnection,
@@ -164,6 +165,10 @@ def async_sync_disk_devices(
     Entities only describe their device when they are added, so a drive
     swapped into the same bay would otherwise keep the old model and serial.
     """
+    # SNMP's drive table has no serial or firmware: while it stands in for
+    # ADM, nothing can tell that another drive is in the bay.
+    if coordinator.data.sources.get("disks") is DataSource.SNMP:
+        return
     registry = dr.async_get(hass)
     entry_id = coordinator.config_entry.entry_id
     for key, disk in coordinator.data.disks.items():

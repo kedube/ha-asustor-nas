@@ -514,10 +514,13 @@ class AsustorAdmClient:
 
     async def async_fetch(self) -> SourceData:
         """Read everything this source knows about the NAS."""
-        await self._session_id()  # log in once, before the parallel reads
         now = datetime.now(UTC)
+        # System information first, on its own: if ADM has ended the session,
+        # only this call logs in again. Every parallel read would otherwise
+        # try to, and with a changed password each failed login counts
+        # toward ADM Defender blocking Home Assistant's address.
+        sysinfo = await self._call("information/sysinfo.cgi", "sys")
         requests: dict[str, Awaitable[dict[str, Any]]] = {
-            "system information": self._call("information/sysinfo.cgi", "sys"),
             "activity": self._call("activityMonitor/act.cgi", "list", method="GET"),
             "temperatures": self._call(
                 "settings/hardware.cgi",
@@ -534,7 +537,7 @@ class AsustorAdmClient:
         for what, result in zip(requests, results, strict=True):
             if isinstance(result, AsustorAuthenticationError):
                 raise result
-            if isinstance(result, AsustorError) and what != "system information":
+            if isinstance(result, AsustorError):
                 _LOGGER.debug("Could not read %s from ADM: %s", what, result)
                 answers[what] = None
             elif isinstance(result, BaseException):
@@ -542,9 +545,6 @@ class AsustorAdmClient:
             else:
                 answers[what] = result
 
-        sysinfo = answers["system information"]
-        if sysinfo is None:  # pragma: no cover - errors were raised above
-            raise AsustorResponseError("ADM returned no system information")
         system, resources, offset = parse_sysinfo(sysinfo, now)
         if offset is not None:
             self._clock_offset = offset

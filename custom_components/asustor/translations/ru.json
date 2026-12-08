@@ -1,0 +1,423 @@
+{
+  "config": {
+    "flow_title": "{name}",
+    "step": {
+      "user": {
+        "description": "Подключитесь к веб-интерфейсу ADM на NAS, используя учётную запись из группы администраторов.",
+        "data": {
+          "host": "Хост",
+          "port": "Порт",
+          "ssl": "Использовать HTTPS",
+          "verify_ssl": "Проверять сертификат TLS",
+          "username": "Имя пользователя",
+          "password": "Пароль"
+        },
+        "data_description": {
+          "host": "Имя хоста или IP-адрес NAS.",
+          "port": "Порт веб-интерфейса ADM: 8001 для HTTPS или 8000 для HTTP, если вы его не меняли.",
+          "ssl": "Подключаться по HTTPS. Отключайте, только если ADM работает по HTTP без шифрования.",
+          "verify_ssl": "ADM использует самоподписанный сертификат, если вы не установили свой, поэтому по умолчанию этот параметр отключён.",
+          "username": "Учётная запись ADM из группы администраторов.",
+          "password": "Пароль этой учётной записи."
+        }
+      },
+      "two_factor": {
+        "title": "Двухэтапная аутентификация",
+        "description": "Для этой учётной записи включена двухэтапная аутентификация. Введите текущий код из приложения-аутентификатора. Home Assistant сохраняет токен входа ADM, поэтому вводить код повторно не придётся.",
+        "data": {
+          "otp": "Код подтверждения"
+        },
+        "data_description": {
+          "otp": "6-значный код из приложения-аутентификатора."
+        }
+      },
+      "zeroconf_confirm": {
+        "description": "Home Assistant обнаружил устройство {name} по адресу {host}. Чтобы настроить его, войдите, используя учётную запись из группы администраторов ADM.",
+        "data": {
+          "username": "Имя пользователя",
+          "password": "Пароль"
+        },
+        "data_description": {
+          "username": "Учётная запись ADM из группы администраторов.",
+          "password": "Пароль этой учётной записи."
+        }
+      },
+      "reauth_confirm": {
+        "title": "Повторный вход: {name}",
+        "description": "ADM на устройстве {name} больше не принимает сохранённые данные для входа. Введите пароль учётной записи ещё раз.",
+        "data": {
+          "username": "Имя пользователя",
+          "password": "Пароль"
+        },
+        "data_description": {
+          "username": "Учётная запись ADM из группы администраторов.",
+          "password": "Пароль этой учётной записи."
+        }
+      },
+      "reconfigure": {
+        "description": "Измените параметры подключения Home Assistant к NAS.",
+        "data": {
+          "host": "Хост",
+          "port": "Порт",
+          "ssl": "Использовать HTTPS",
+          "verify_ssl": "Проверять сертификат TLS"
+        },
+        "data_description": {
+          "host": "Имя хоста или IP-адрес NAS.",
+          "port": "Порт веб-интерфейса ADM: 8001 для HTTPS или 8000 для HTTP, если вы его не меняли.",
+          "ssl": "Подключаться по HTTPS. Отключайте, только если ADM работает по HTTP без шифрования.",
+          "verify_ssl": "ADM использует самоподписанный сертификат, если вы не установили свой, поэтому по умолчанию этот параметр отключён."
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Не удалось подключиться. Проверьте хост, порт и параметр HTTPS. После нескольких неудачных попыток входа ADM Defender может на время заблокировать этот адрес.",
+      "invalid_auth": "Неверное имя пользователя или пароль.",
+      "invalid_code": "ADM не принял код подтверждения. Коды меняются каждые 30 секунд; введите текущий код.",
+      "not_admin": "Учётная запись не входит в группу администраторов ADM.",
+      "invalid_response": "Устройство ответило, но не так, как отвечает NAS ASUSTOR под управлением ADM.",
+      "unknown": "Непредвиденная ошибка"
+    },
+    "abort": {
+      "already_configured": "Это устройство уже добавлено в Home Assistant",
+      "already_in_progress": "Настройка уже выполняется. Завершите текущую настройку, прежде чем начинать заново.",
+      "reauth_successful": "Повторная аутентификация выполнена успешно",
+      "reconfigure_successful": "Повторная настройка выполнена успешно",
+      "wrong_device": "Этот адрес принадлежит другому NAS, а не тому, который настроен здесь.",
+      "not_asustor": "Обнаруженное устройство не сообщило, что является NAS ASUSTOR."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "data": {
+          "sidebar_panel": "Показывать на странице Asustor NAS"
+        },
+        "data_description": {
+          "sidebar_panel": "Показывает этот NAS на странице Asustor NAS на боковой панели. Эту страницу видят только администраторы. Если на ней не остаётся ни одного NAS, она пропадает с боковой панели. Карточка для панелей работает в любом случае."
+        },
+        "sections": {
+          "snmp": {
+            "name": "SNMP",
+            "description": "При желании NAS можно также опрашивать по SNMP. Если веб-интерфейс ADM перестанет отвечать, сенсоры продолжат обновляться по SNMP. Сначала включите SNMP в ADM (раздел «Службы»).",
+            "data": {
+              "snmp_enabled": "Также опрашивать NAS по SNMP",
+              "snmp_version": "Версия SNMP",
+              "snmp_port": "Порт SNMP"
+            },
+            "data_description": {
+              "snmp_enabled": "Оставьте выключенным, если SNMP не включён в ADM.",
+              "snmp_version": "Версия, настроенная в ADM. Безопасный вариант — SNMPv3.",
+              "snmp_port": "UDP-порт агента SNMP, по умолчанию 161."
+            }
+          }
+        }
+      },
+      "snmp_community": {
+        "title": "SNMPv1 и v2c",
+        "data": {
+          "snmp_community": "Сообщество"
+        },
+        "data_description": {
+          "snmp_community": "Сообщество с доступом только для чтения, заданное в ADM."
+        }
+      },
+      "snmp_v3": {
+        "title": "SNMPv3",
+        "data": {
+          "snmp_username": "Имя пользователя",
+          "snmp_auth_protocol": "Протокол аутентификации",
+          "snmp_auth_key": "Пароль аутентификации",
+          "snmp_priv_protocol": "Протокол шифрования",
+          "snmp_priv_key": "Пароль шифрования"
+        },
+        "data_description": {
+          "snmp_username": "Пользователь SNMPv3, заданный в ADM.",
+          "snmp_auth_protocol": "Способ подписи запросов.",
+          "snmp_auth_key": "Пароль SNMPv3, заданный в ADM.",
+          "snmp_priv_protocol": "Способ шифрования запросов.",
+          "snmp_priv_key": "Пароль шифрования; часто совпадает с паролем аутентификации."
+        }
+      }
+    },
+    "error": {
+      "snmp_cannot_connect": "NAS не ответил по SNMP. Убедитесь, что SNMP включён в ADM, а версия и учётные данные совпадают.",
+      "snmp_no_serial": "Устройство ответило по SNMP, но не сообщило серийный номер ASUSTOR.",
+      "snmp_wrong_device": "По этому адресу по SNMP ответил другой NAS."
+    }
+  },
+  "selector": {
+    "snmp_version": {
+      "options": {
+        "v1": "SNMPv1",
+        "v2c": "SNMPv2c",
+        "v3": "SNMPv3"
+      }
+    },
+    "snmp_auth_protocol": {
+      "options": {
+        "none": "Нет",
+        "md5": "MD5",
+        "sha": "SHA",
+        "sha256": "SHA-256"
+      }
+    },
+    "snmp_priv_protocol": {
+      "options": {
+        "none": "Нет",
+        "des": "DES",
+        "aes": "AES"
+      }
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "datasync_problem": {
+        "name": "DataSync {connection}: проблема"
+      },
+      "disk_problem": {
+        "name": "Проблема с диском"
+      },
+      "network_link": {
+        "name": "{port}: связь"
+      },
+      "ups_on_battery": {
+        "name": "Работа ИБП от батареи"
+      },
+      "volume_degraded": {
+        "name": "{volume}: проблема"
+      }
+    },
+    "button": {
+      "shutdown": {
+        "name": "Выключить"
+      },
+      "sleep": {
+        "name": "Спящий режим"
+      },
+      "wake": {
+        "name": "Разбудить"
+      }
+    },
+    "sensor": {
+      "backup_last_run": {
+        "name": "Резервное копирование {job}: последний запуск"
+      },
+      "backup_next_run": {
+        "name": "Резервное копирование {job}: следующий запуск"
+      },
+      "backup_status": {
+        "name": "Резервное копирование {job}",
+        "state": {
+          "finished": "Завершено",
+          "warning": "Завершено с предупреждениями",
+          "failed": "Сбой",
+          "running": "Выполняется",
+          "aborted": "Прервано",
+          "never_run": "Не запускалось"
+        }
+      },
+      "cpu_core_usage": {
+        "name": "Использование ЦП, ядро {core}"
+      },
+      "cpu_temperature": {
+        "name": "Температура ЦП"
+      },
+      "cpu_usage": {
+        "name": "Использование ЦП"
+      },
+      "datasync_next_sync": {
+        "name": "DataSync {connection}: следующая синхронизация"
+      },
+      "datasync_status": {
+        "name": "DataSync {connection}",
+        "state": {
+          "done": "Актуально",
+          "syncing": "Синхронизация",
+          "pause": "Пауза",
+          "scheduled": "Запланировано",
+          "auth_failed": "Авторизация отозвана или истекла",
+          "lost_local_folder": "Локальная папка не найдена",
+          "lost_remote_folder": "Удалённая папка не найдена",
+          "local_no_space": "Локальное хранилище заполнено",
+          "remote_no_space": "Удалённое хранилище заполнено",
+          "disconnected": "Отключено",
+          "ezsync_volume_failed": "Том NAS недоступен",
+          "dropbox_invalid_root": "Изменился тип учётной записи Dropbox"
+        }
+      },
+      "datasync_unsynced_files": {
+        "name": "DataSync {connection}: несинхронизированные файлы"
+      },
+      "disk_life_left": {
+        "name": "Оставшийся ресурс"
+      },
+      "disk_size": {
+        "name": "Ёмкость"
+      },
+      "disk_smart_status": {
+        "name": "Статус S.M.A.R.T.",
+        "state": {
+          "healthy": "Исправно",
+          "normal": "Нормально",
+          "risky": "Рискованно",
+          "dangerous": "Опасно",
+          "bad": "Плохо"
+        }
+      },
+      "disk_status": {
+        "name": "Статус",
+        "state": {
+          "good": "Хорошо",
+          "normal": "Нормально",
+          "idle": "Бездействие",
+          "sync": "Синхронизировано",
+          "spare": "Резерв",
+          "waiting": "Ожидание",
+          "rebuilding": "Перестроение",
+          "fsiniting": "Создание файловой системы",
+          "inactive": "Неактивно",
+          "abnormal": "Не в норме",
+          "faulty": "Неисправно",
+          "faulty_spare": "Неисправный резерв",
+          "faulty_spare_rebuilding": "Неисправный резерв, перестроение",
+          "removed": "Извлечено"
+        }
+      },
+      "disk_temperature": {
+        "name": "Температура"
+      },
+      "disk_written": {
+        "name": "Записано данных"
+      },
+      "fan_speed": {
+        "name": "Скорость вентилятора {fan}"
+      },
+      "lan_chip_temperature": {
+        "name": "Температура сетевого контроллера"
+      },
+      "last_boot": {
+        "name": "Последняя загрузка"
+      },
+      "memory_total": {
+        "name": "Установленная память"
+      },
+      "memory_usage": {
+        "name": "Использование памяти"
+      },
+      "network_download": {
+        "name": "{port}: скорость приёма"
+      },
+      "network_link_speed": {
+        "name": "{port}: скорость соединения"
+      },
+      "network_received": {
+        "name": "{port}: получено данных"
+      },
+      "network_sent": {
+        "name": "{port}: отправлено данных"
+      },
+      "network_upload": {
+        "name": "{port}: скорость передачи"
+      },
+      "system_temperature": {
+        "name": "Температура системы"
+      },
+      "ups_battery": {
+        "name": "Батарея ИБП"
+      },
+      "ups_runtime": {
+        "name": "Время автономной работы ИБП"
+      },
+      "volume_file_system": {
+        "name": "{volume}: файловая система"
+      },
+      "volume_free": {
+        "name": "{volume}: свободное место"
+      },
+      "volume_raid_level": {
+        "name": "{volume}: уровень RAID"
+      },
+      "volume_status": {
+        "name": "{volume}: статус",
+        "state": {
+          "healthy": "Исправно",
+          "clean": "Чисто",
+          "active": "Активно",
+          "checking": "Проверка",
+          "resyncing": "Ресинхронизация",
+          "rebuilding": "Перестроение",
+          "recovering": "Восстановление",
+          "reshaping": "Изменение структуры",
+          "appending": "Добавление дисков",
+          "migrating": "Миграция",
+          "fsexpanding": "Расширение файловой системы",
+          "fsiniting": "Создание файловой системы",
+          "creating": "Создание",
+          "degraded": "Деградировано",
+          "failed": "Сбой",
+          "inactive": "Неактивно",
+          "locked": "Заблокировано",
+          "protected": "Защищено",
+          "removed": "Извлечено",
+          "corrupted": "Повреждено"
+        }
+      },
+      "volume_sync_progress": {
+        "name": "{volume}: прогресс синхронизации"
+      },
+      "volume_total": {
+        "name": "{volume}: ёмкость"
+      },
+      "volume_used": {
+        "name": "{volume}: занятое место"
+      },
+      "volume_used_percent": {
+        "name": "{volume}: использование"
+      }
+    },
+    "switch": {
+      "app": {
+        "name": "{app}"
+      }
+    },
+    "update": {
+      "app_update": {
+        "name": "{app}: обновление"
+      },
+      "firmware": {
+        "name": "ADM"
+      }
+    }
+  },
+  "exceptions": {
+    "action_failed": {
+      "message": "NAS не удалось выполнить действие: {error}"
+    },
+    "adm_required": {
+      "message": "Для этого нужен веб-интерфейс ADM, но он не настроен."
+    },
+    "invalid_auth": {
+      "message": "ADM больше не принимает сохранённые данные для входа."
+    },
+    "nas_busy": {
+      "message": "NAS занят ({task}), и его нельзя прерывать. Повторите попытку, когда задача завершится."
+    },
+    "update_failed": {
+      "message": "Не удалось получить данные с NAS: {error}"
+    },
+    "wrong_device": {
+      "message": "По этому адресу ожидался NAS {expected}, но обнаружен {found}."
+    }
+  },
+  "issues": {
+    "wrong_device": {
+      "title": "{title} отвечает как другой NAS",
+      "description": "Адрес устройства {title} теперь принадлежит NAS с серийным номером {found}, а не {expected}. Измените адрес с помощью пункта «Перенастроить» в меню интеграции или удалите NAS и добавьте его снова."
+    },
+    "snmp_fallback": {
+      "title": "{title} опрашивается по SNMP, так как ADM не отвечает",
+      "description": "Уже более 5 минут веб-интерфейс ADM на устройстве {title} не отвечает на некоторые или все запросы Home Assistant, поэтому вместо него используется SNMP. Функции, которые предоставляет только ADM (например, приложения, задания резервного копирования и обновления прошивки), а также кнопки и выключатели могут не работать, пока ADM снова не начнёт отвечать.\n\nВозможно, ADM перезапускается или занят. Если проблема появилась после обновления ADM, оно могло изменить веб-интерфейс ADM: проверьте, нет ли обновления для этой интеграции. В журнале Home Assistant указано, какие показания поступают по SNMP вместо ADM, а также последняя ошибка ADM. Это сообщение исчезнет само, как только ADM снова начнёт отвечать."
+    }
+  }
+}

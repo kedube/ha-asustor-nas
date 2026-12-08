@@ -80,9 +80,9 @@
     },
     "abort": {
       "already_configured": "Device is already configured",
-      "already_in_progress": "Configuration flow is already in progress",
+      "already_in_progress": "This is already being configured. Finish the existing configuration before starting again.",
       "reauth_successful": "Re-authentication was successful",
-      "reconfigure_successful": "Re-configuration was successful",
+      "reconfigure_successful": "Reconfiguration was successful",
       "wrong_device": "This address belongs to a different NAS than the one set up here.",
       "not_asustor": "The discovered device did not identify itself as an ASUSTOR NAS."
     }
@@ -90,17 +90,27 @@
   "options": {
     "step": {
       "init": {
-        "title": "SNMP",
-        "description": "Optionally read the NAS over SNMP as well. If the ADM web interface stops answering, sensors keep updating from SNMP. Turn on SNMP in ADM under Services first.",
         "data": {
-          "snmp_enabled": "Also read the NAS over SNMP",
-          "snmp_version": "SNMP version",
-          "snmp_port": "SNMP port"
+          "sidebar_panel": "Show in the sidebar panel"
         },
         "data_description": {
-          "snmp_enabled": "Leave this off unless you have turned on SNMP in ADM.",
-          "snmp_version": "The version set up in ADM. SNMPv3 is the secure choice.",
-          "snmp_port": "The UDP port of the SNMP agent, 161 by default."
+          "sidebar_panel": "Lists this NAS in the Asustor NAS panel in the sidebar, which only administrators see. The panel leaves the sidebar when no NAS shows in it. The dashboard card works either way."
+        },
+        "sections": {
+          "snmp": {
+            "name": "SNMP",
+            "description": "Optionally read the NAS over SNMP as well. If the ADM web interface stops answering, sensors keep updating from SNMP. Turn on SNMP in ADM under Services first.",
+            "data": {
+              "snmp_enabled": "Also read the NAS over SNMP",
+              "snmp_version": "SNMP version",
+              "snmp_port": "SNMP port"
+            },
+            "data_description": {
+              "snmp_enabled": "Leave this off unless you have turned on SNMP in ADM.",
+              "snmp_version": "The version set up in ADM. SNMPv3 is the secure choice.",
+              "snmp_port": "The UDP port of the SNMP agent, 161 by default."
+            }
+          }
         }
       },
       "snmp_community": {

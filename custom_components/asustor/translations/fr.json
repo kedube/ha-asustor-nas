@@ -1,0 +1,423 @@
+{
+  "config": {
+    "flow_title": "{name}",
+    "step": {
+      "user": {
+        "description": "Connectez-vous à l'interface web ADM du NAS avec un compte du groupe des administrateurs.",
+        "data": {
+          "host": "Hôte",
+          "port": "Port",
+          "ssl": "Utiliser HTTPS",
+          "verify_ssl": "Vérifier le certificat TLS",
+          "username": "Nom d'utilisateur",
+          "password": "Mot de passe"
+        },
+        "data_description": {
+          "host": "Le nom d'hôte ou l'adresse IP du NAS.",
+          "port": "Le port de l'interface web d'ADM : 8001 pour HTTPS ou 8000 pour HTTP, sauf si vous l'avez modifié.",
+          "ssl": "Se connecter en HTTPS. Désactivez cette option uniquement si ADM fonctionne en HTTP non chiffré.",
+          "verify_ssl": "ADM utilise un certificat auto-signé, sauf si vous en avez installé un ; cette option est donc désactivée par défaut.",
+          "username": "Un compte ADM du groupe des administrateurs.",
+          "password": "Le mot de passe du compte."
+        }
+      },
+      "two_factor": {
+        "title": "Vérification en deux étapes",
+        "description": "Ce compte utilise la vérification en deux étapes. Saisissez le code actuel de votre application d'authentification. Home Assistant conserve le jeton de connexion d'ADM et n'aura donc plus besoin de code.",
+        "data": {
+          "otp": "Code de vérification"
+        },
+        "data_description": {
+          "otp": "Le code à 6 chiffres de votre application d'authentification."
+        }
+      },
+      "zeroconf_confirm": {
+        "description": "Home Assistant a trouvé {name} à l'adresse {host}. Connectez-vous avec un compte du groupe des administrateurs d'ADM pour le configurer.",
+        "data": {
+          "username": "Nom d'utilisateur",
+          "password": "Mot de passe"
+        },
+        "data_description": {
+          "username": "Un compte ADM du groupe des administrateurs.",
+          "password": "Le mot de passe du compte."
+        }
+      },
+      "reauth_confirm": {
+        "title": "Se reconnecter à {name}",
+        "description": "ADM n'accepte plus les identifiants de connexion enregistrés pour {name}. Saisissez à nouveau le mot de passe du compte.",
+        "data": {
+          "username": "Nom d'utilisateur",
+          "password": "Mot de passe"
+        },
+        "data_description": {
+          "username": "Un compte ADM du groupe des administrateurs.",
+          "password": "Le mot de passe du compte."
+        }
+      },
+      "reconfigure": {
+        "description": "Modifiez la façon dont Home Assistant se connecte au NAS.",
+        "data": {
+          "host": "Hôte",
+          "port": "Port",
+          "ssl": "Utiliser HTTPS",
+          "verify_ssl": "Vérifier le certificat TLS"
+        },
+        "data_description": {
+          "host": "Le nom d'hôte ou l'adresse IP du NAS.",
+          "port": "Le port de l'interface web d'ADM : 8001 pour HTTPS ou 8000 pour HTTP, sauf si vous l'avez modifié.",
+          "ssl": "Se connecter en HTTPS. Désactivez cette option uniquement si ADM fonctionne en HTTP non chiffré.",
+          "verify_ssl": "ADM utilise un certificat auto-signé, sauf si vous en avez installé un ; cette option est donc désactivée par défaut."
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Échec de la connexion. Vérifiez l'hôte, le port et le paramètre HTTPS. Après plusieurs tentatives de connexion infructueuses, ADM Defender peut bloquer cette adresse pendant un moment.",
+      "invalid_auth": "Nom d'utilisateur ou mot de passe non valide.",
+      "invalid_code": "ADM n'a pas accepté le code de vérification. Les codes changent toutes les 30 secondes ; essayez le code actuel.",
+      "not_admin": "Le compte ne fait pas partie du groupe des administrateurs d'ADM.",
+      "invalid_response": "L'appareil a répondu, mais pas comme un NAS ASUSTOR sous ADM.",
+      "unknown": "Erreur inattendue"
+    },
+    "abort": {
+      "already_configured": "L'appareil est déjà configuré",
+      "already_in_progress": "La configuration est déjà en cours. Veuillez terminer la configuration actuelle avant de recommencer.",
+      "reauth_successful": "La réauthentification a réussi",
+      "reconfigure_successful": "La reconfiguration a réussi",
+      "wrong_device": "Cette adresse appartient à un autre NAS que celui configuré ici.",
+      "not_asustor": "L'appareil découvert ne s'est pas identifié comme un NAS ASUSTOR."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "data": {
+          "sidebar_panel": "Afficher dans le panneau de la barre latérale"
+        },
+        "data_description": {
+          "sidebar_panel": "Affiche ce NAS dans le panneau Asustor NAS de la barre latérale, que seuls les administrateurs voient. Le panneau disparaît de la barre latérale lorsqu'aucun NAS n'y figure. La carte du tableau de bord fonctionne dans les deux cas."
+        },
+        "sections": {
+          "snmp": {
+            "name": "SNMP",
+            "description": "Interrogez aussi le NAS via SNMP, si vous le souhaitez. Si l'interface web d'ADM ne répond plus, les capteurs continuent d'être mis à jour via SNMP. Activez d'abord SNMP dans ADM, sous Services.",
+            "data": {
+              "snmp_enabled": "Interroger aussi le NAS via SNMP",
+              "snmp_version": "Version SNMP",
+              "snmp_port": "Port SNMP"
+            },
+            "data_description": {
+              "snmp_enabled": "Laissez cette option désactivée, sauf si vous avez activé SNMP dans ADM.",
+              "snmp_version": "La version configurée dans ADM. SNMPv3 est l'option sécurisée.",
+              "snmp_port": "Le port UDP de l'agent SNMP, 161 par défaut."
+            }
+          }
+        }
+      },
+      "snmp_community": {
+        "title": "SNMPv1 et v2c",
+        "data": {
+          "snmp_community": "Communauté"
+        },
+        "data_description": {
+          "snmp_community": "La communauté en lecture seule définie dans ADM."
+        }
+      },
+      "snmp_v3": {
+        "title": "SNMPv3",
+        "data": {
+          "snmp_username": "Nom d'utilisateur",
+          "snmp_auth_protocol": "Protocole d'authentification",
+          "snmp_auth_key": "Mot de passe d'authentification",
+          "snmp_priv_protocol": "Protocole de confidentialité",
+          "snmp_priv_key": "Mot de passe de confidentialité"
+        },
+        "data_description": {
+          "snmp_username": "L'utilisateur SNMPv3 défini dans ADM.",
+          "snmp_auth_protocol": "La façon dont les requêtes sont signées.",
+          "snmp_auth_key": "Le mot de passe SNMPv3 défini dans ADM.",
+          "snmp_priv_protocol": "La façon dont les requêtes sont chiffrées.",
+          "snmp_priv_key": "Le mot de passe de confidentialité ; souvent identique au mot de passe d'authentification."
+        }
+      }
+    },
+    "error": {
+      "snmp_cannot_connect": "Le NAS n'a pas répondu via SNMP. Vérifiez que SNMP est activé dans ADM et que la version et les identifiants correspondent.",
+      "snmp_no_serial": "L'appareil a répondu via SNMP, mais n'a pas indiqué de numéro de série ASUSTOR.",
+      "snmp_wrong_device": "Un autre NAS a répondu via SNMP à cette adresse."
+    }
+  },
+  "selector": {
+    "snmp_version": {
+      "options": {
+        "v1": "SNMPv1",
+        "v2c": "SNMPv2c",
+        "v3": "SNMPv3"
+      }
+    },
+    "snmp_auth_protocol": {
+      "options": {
+        "none": "Aucun",
+        "md5": "MD5",
+        "sha": "SHA",
+        "sha256": "SHA-256"
+      }
+    },
+    "snmp_priv_protocol": {
+      "options": {
+        "none": "Aucun",
+        "des": "DES",
+        "aes": "AES"
+      }
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "datasync_problem": {
+        "name": "Problème DataSync {connection}"
+      },
+      "disk_problem": {
+        "name": "Problème de disque"
+      },
+      "network_link": {
+        "name": "Liaison {port}"
+      },
+      "ups_on_battery": {
+        "name": "Onduleur sur batterie"
+      },
+      "volume_degraded": {
+        "name": "Problème {volume}"
+      }
+    },
+    "button": {
+      "shutdown": {
+        "name": "Arrêter"
+      },
+      "sleep": {
+        "name": "Mettre en veille"
+      },
+      "wake": {
+        "name": "Réveiller"
+      }
+    },
+    "sensor": {
+      "backup_last_run": {
+        "name": "Dernière exécution de la sauvegarde {job}"
+      },
+      "backup_next_run": {
+        "name": "Prochaine exécution de la sauvegarde {job}"
+      },
+      "backup_status": {
+        "name": "Sauvegarde {job}",
+        "state": {
+          "finished": "Terminé",
+          "warning": "Terminé avec des avertissements",
+          "failed": "Échoué",
+          "running": "En cours",
+          "aborted": "Interrompu",
+          "never_run": "Jamais exécuté"
+        }
+      },
+      "cpu_core_usage": {
+        "name": "Utilisation du cœur {core} du processeur"
+      },
+      "cpu_temperature": {
+        "name": "Température du processeur"
+      },
+      "cpu_usage": {
+        "name": "Utilisation du processeur"
+      },
+      "datasync_next_sync": {
+        "name": "Prochaine synchronisation DataSync {connection}"
+      },
+      "datasync_status": {
+        "name": "DataSync {connection}",
+        "state": {
+          "done": "À jour",
+          "syncing": "Synchronisation",
+          "pause": "En pause",
+          "scheduled": "Programmé",
+          "auth_failed": "Autorisation révoquée ou expirée",
+          "lost_local_folder": "Dossier local introuvable",
+          "lost_remote_folder": "Dossier distant introuvable",
+          "local_no_space": "Stockage local plein",
+          "remote_no_space": "Stockage distant plein",
+          "disconnected": "Déconnecté",
+          "ezsync_volume_failed": "Volume du NAS indisponible",
+          "dropbox_invalid_root": "Type de compte Dropbox modifié"
+        }
+      },
+      "datasync_unsynced_files": {
+        "name": "Fichiers non synchronisés DataSync {connection}"
+      },
+      "disk_life_left": {
+        "name": "Durée de vie restante"
+      },
+      "disk_size": {
+        "name": "Capacité"
+      },
+      "disk_smart_status": {
+        "name": "État S.M.A.R.T.",
+        "state": {
+          "healthy": "Sain",
+          "normal": "Normal",
+          "risky": "À risque",
+          "dangerous": "Dangereux",
+          "bad": "Mauvais"
+        }
+      },
+      "disk_status": {
+        "name": "État",
+        "state": {
+          "good": "Bon",
+          "normal": "Normal",
+          "idle": "Au repos",
+          "sync": "Synchronisé",
+          "spare": "Disque de secours",
+          "waiting": "En attente",
+          "rebuilding": "Reconstruction",
+          "fsiniting": "Création du système de fichiers",
+          "inactive": "Inactif",
+          "abnormal": "Anormal",
+          "faulty": "Défaillant",
+          "faulty_spare": "Disque de secours défaillant",
+          "faulty_spare_rebuilding": "Disque de secours défaillant, en reconstruction",
+          "removed": "Retiré"
+        }
+      },
+      "disk_temperature": {
+        "name": "Température"
+      },
+      "disk_written": {
+        "name": "Données écrites"
+      },
+      "fan_speed": {
+        "name": "Vitesse du ventilateur {fan}"
+      },
+      "lan_chip_temperature": {
+        "name": "Température de la puce réseau"
+      },
+      "last_boot": {
+        "name": "Dernier démarrage"
+      },
+      "memory_total": {
+        "name": "Mémoire installée"
+      },
+      "memory_usage": {
+        "name": "Utilisation de la mémoire"
+      },
+      "network_download": {
+        "name": "Téléchargement {port}"
+      },
+      "network_link_speed": {
+        "name": "Vitesse de liaison {port}"
+      },
+      "network_received": {
+        "name": "Données reçues {port}"
+      },
+      "network_sent": {
+        "name": "Données envoyées {port}"
+      },
+      "network_upload": {
+        "name": "Téléversement {port}"
+      },
+      "system_temperature": {
+        "name": "Température du système"
+      },
+      "ups_battery": {
+        "name": "Batterie de l'onduleur"
+      },
+      "ups_runtime": {
+        "name": "Autonomie de l'onduleur"
+      },
+      "volume_file_system": {
+        "name": "Système de fichiers {volume}"
+      },
+      "volume_free": {
+        "name": "Espace libre {volume}"
+      },
+      "volume_raid_level": {
+        "name": "Niveau RAID {volume}"
+      },
+      "volume_status": {
+        "name": "État {volume}",
+        "state": {
+          "healthy": "Sain",
+          "clean": "Propre",
+          "active": "Actif",
+          "checking": "Vérification",
+          "resyncing": "Resynchronisation",
+          "rebuilding": "Reconstruction",
+          "recovering": "Récupération",
+          "reshaping": "Restructuration",
+          "appending": "Ajout de disques",
+          "migrating": "Migration",
+          "fsexpanding": "Extension du système de fichiers",
+          "fsiniting": "Création du système de fichiers",
+          "creating": "Création",
+          "degraded": "Dégradé",
+          "failed": "Défaillant",
+          "inactive": "Inactif",
+          "locked": "Verrouillé",
+          "protected": "Protégé",
+          "removed": "Retiré",
+          "corrupted": "Corrompu"
+        }
+      },
+      "volume_sync_progress": {
+        "name": "Progression de la synchronisation {volume}"
+      },
+      "volume_total": {
+        "name": "Capacité {volume}"
+      },
+      "volume_used": {
+        "name": "Espace utilisé {volume}"
+      },
+      "volume_used_percent": {
+        "name": "Utilisation {volume}"
+      }
+    },
+    "switch": {
+      "app": {
+        "name": "{app}"
+      }
+    },
+    "update": {
+      "app_update": {
+        "name": "Mise à jour {app}"
+      },
+      "firmware": {
+        "name": "ADM"
+      }
+    }
+  },
+  "exceptions": {
+    "action_failed": {
+      "message": "Le NAS n'a pas pu effectuer cette action : {error}"
+    },
+    "adm_required": {
+      "message": "Cette action nécessite l'interface web d'ADM, qui n'est pas configurée."
+    },
+    "invalid_auth": {
+      "message": "ADM n'accepte plus les identifiants de connexion enregistrés."
+    },
+    "nas_busy": {
+      "message": "Le NAS est occupé ({task}) et ne doit pas être interrompu. Réessayez lorsqu'il aura terminé."
+    },
+    "update_failed": {
+      "message": "Impossible de lire les données du NAS : {error}"
+    },
+    "wrong_device": {
+      "message": "Le NAS {expected} était attendu à cette adresse, mais le NAS {found} a été trouvé."
+    }
+  },
+  "issues": {
+    "wrong_device": {
+      "title": "{title} répond comme un autre NAS",
+      "description": "L'adresse configurée pour {title} appartient désormais au NAS dont le numéro de série est {found}, et non {expected}. Modifiez l'adresse avec l'option « Reconfigurer » de l'intégration, ou supprimez le NAS puis ajoutez-le à nouveau."
+    },
+    "snmp_fallback": {
+      "title": "{title} est interrogé via SNMP, car ADM ne répond pas",
+      "description": "Depuis plus de 5 minutes, l'interface web d'ADM ne répond pas à tout ou partie des requêtes de Home Assistant vers {title} ; SNMP prend donc le relais. Les fonctions que seul ADM fournit, comme les applications, les tâches de sauvegarde et les mises à jour du micrologiciel, ainsi que les boutons et les interrupteurs, peuvent ne pas fonctionner jusqu'à ce qu'ADM réponde à nouveau.\n\nADM est peut-être en cours de redémarrage ou occupé. Si le problème est apparu après une mise à jour d'ADM, celle-ci a peut-être modifié l'interface web d'ADM : vérifiez si une mise à jour de cette intégration est disponible. Les journaux de Home Assistant indiquent pour quels relevés SNMP prend le relais, ainsi que la dernière erreur d'ADM. Ce message disparaît de lui-même dès qu'ADM répond à nouveau."
+    }
+  }
+}

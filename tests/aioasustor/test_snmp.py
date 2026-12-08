@@ -1,11 +1,21 @@
 """Tests for the SNMP source: parsing, and the transport with pysnmp mocked."""
 
+import asyncio
+import builtins
+from collections.abc import AsyncIterator, Iterator
+from contextlib import asynccontextmanager
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
+import os
+import socket
+import threading
 from typing import Any
 from unittest.mock import AsyncMock, MagicMock, patch
 
+from pyasn1.codec.ber import decoder, encoder
 from pyasn1.type import univ
-from pysnmp.proto import rfc1902, rfc1905
+from pysnmp.proto import api, rfc1902, rfc1905
+from pysnmp.proto.api import v2c
 import pytest
 
 from custom_components.asustor.aioasustor import snmp
@@ -279,6 +289,89 @@ def _bind(oid: str, value: Any) -> tuple[Any, Any]:
     return (rfc1902.ObjectName(oid), value)
 
 
+def _error(status: int, index: int, oids: tuple[str, ...]) -> tuple[Any, Any]:
+    """An error status and index as pysnmp hands them over: pyasn1 values."""
+    pdu = v2c.GetResponsePDU()
+    v2c.apiPDU.set_defaults(pdu)
+    v2c.apiPDU.set_varbinds(pdu, [(oid, v2c.Null()) for oid in oids])
+    v2c.apiPDU.set_error_status(pdu, status)
+    v2c.apiPDU.set_error_index(pdu, index)
+    return (
+        v2c.apiPDU.get_error_status(pdu),
+        v2c.apiPDU.get_error_index(pdu, muteErrors=True),
+    )
+
+
+class FakeAgent(asyncio.DatagramProtocol):
+    """An SNMP agent on a local port that answers GET requests from ``values``.
+
+    Like a real SNMPv1 agent, it refuses a v1 request that names an object it
+    does not have, with noSuchName and that object's index.
+    """
+
+    def __init__(self, values: dict[str, bytes]) -> None:
+        self.values = values
+        self.requests: list[list[str]] = []
+        self.transport: Any = None
+
+    def connection_made(self, transport: Any) -> None:
+        self.transport = transport
+
+    def datagram_received(self, data: bytes, addr: Any) -> None:
+        version = int(api.decodeMessageVersion(data))
+        proto = api.PROTOCOL_MODULES[version]
+        message, _ = decoder.decode(data, asn1Spec=proto.Message())
+        binds = proto.apiPDU.get_varbinds(proto.apiMessage.get_pdu(message))
+        response = proto.apiMessage.get_response(message)
+        pdu = proto.apiMessage.get_pdu(response)
+        oids = [str(oid) for oid, _ in binds]
+        self.requests.append(oids)
+        missing = [n for n, oid in enumerate(oids, 1) if oid not in self.values]
+        if missing and version == api.SNMP_VERSION_1:
+            proto.apiPDU.set_error_status(pdu, 2)  # noSuchName
+            proto.apiPDU.set_error_index(pdu, missing[0])
+            proto.apiPDU.set_varbinds(pdu, binds)
+        else:
+            proto.apiPDU.set_varbinds(
+                pdu,
+                [
+                    (
+                        oid,
+                        proto.OctetString(self.values[str(oid)])
+                        if str(oid) in self.values
+                        else v2c.NoSuchObject(),
+                    )
+                    for oid, _ in binds
+                ],
+            )
+        self.transport.sendto(encoder.encode(response), addr)
+
+
+@asynccontextmanager
+async def _listening(
+    protocol: asyncio.DatagramProtocol, host: str
+) -> AsyncIterator[int]:
+    """Serve ``protocol`` on a free UDP port of ``host``; yields the port."""
+    try:
+        transport, _ = await asyncio.get_running_loop().create_datagram_endpoint(
+            lambda: protocol, local_addr=(host, 0)
+        )
+    except OSError:
+        pytest.skip(f"cannot listen on {host}")
+    try:
+        yield transport.get_extra_info("sockname")[1]
+    finally:
+        transport.close()
+
+
+async def _real_client(host: str, credentials: SnmpCredentials) -> AsustorSnmpClient:
+    """A client with a real engine, made in an executor as the integration does."""
+    engine = await asyncio.get_running_loop().run_in_executor(
+        None, snmp.create_snmp_engine
+    )
+    return AsustorSnmpClient(host, credentials, engine, timeout=1, retries=0)
+
+
 async def test_get_converts_values() -> None:
     client = AsustorSnmpClient("192.0.2.1", SnmpCredentials(), MagicMock())
     get = AsyncMock(
@@ -476,7 +569,8 @@ async def test_snmpv1_missing_object_does_not_fail_the_batch() -> None:
     oids = (snmp.OID_SERIAL, snmp.OID_HR_UPTIME, snmp.OID_MODEL)
     get = AsyncMock(
         side_effect=[
-            (None, 2, 2, []),  # noSuchName, second OID (1-based index)
+            # noSuchName, second OID (1-based index), typed as pysnmp sends it
+            (None, *_error(2, 2, oids), []),
             (
                 None,
                 0,
@@ -498,6 +592,102 @@ async def test_snmpv1_missing_object_does_not_fail_the_batch() -> None:
         snmp.OID_HR_UPTIME: None,
         snmp.OID_MODEL: b"FS6806X",
     }
+
+
+async def test_snmpv1_missing_object_against_an_agent(socket_enabled: None) -> None:
+    """The same, end to end: pysnmp's own error values, from a real packet."""
+    agent = FakeAgent({snmp.OID_SERIAL: b"AS1", snmp.OID_MODEL: b"FS6806X"})
+    async with _listening(agent, "127.0.0.1") as port:
+        client = await _real_client(
+            "127.0.0.1", SnmpCredentials(version=SnmpVersion.V1, port=port)
+        )
+        try:
+            result = await client.async_get(
+                [snmp.OID_SERIAL, snmp.OID_UPGRADE_AVAILABLE, snmp.OID_MODEL]
+            )
+        finally:
+            client.close()
+    assert result == {
+        snmp.OID_SERIAL: b"AS1",
+        snmp.OID_UPGRADE_AVAILABLE: None,
+        snmp.OID_MODEL: b"FS6806X",
+    }
+    assert len(agent.requests) == 2
+
+
+async def test_snmp_reaches_an_ipv6_address(socket_enabled: None) -> None:
+    """A NAS set up by IPv6 address is read over SNMP too."""
+    agent = FakeAgent({snmp.OID_SERIAL: b"AS1"})
+    async with _listening(agent, "::1") as port:
+        client = await _real_client("::1", SnmpCredentials(port=port))
+        try:
+            assert await client.async_serial() == "AS1"
+        finally:
+            client.close()
+
+
+@pytest.fixture
+def silent_port(socket_enabled: None) -> Iterator[int]:
+    """A local UDP port where nothing ever answers."""
+    sink = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    sink.bind(("127.0.0.1", 0))
+    yield sink.getsockname()[1]
+    sink.close()
+
+
+@pytest.mark.parametrize(
+    "credentials",
+    [
+        SnmpCredentials(version=SnmpVersion.V2C),
+        SnmpCredentials(
+            version=SnmpVersion.V3,
+            username="ha",
+            auth_protocol=SnmpAuthProtocol.SHA,
+            auth_key="authkey123",
+            priv_protocol=SnmpPrivProtocol.AES,
+            priv_key="privkey123",
+        ),
+    ],
+    ids=["v2c", "v3"],
+)
+async def test_first_request_reads_no_files_in_the_event_loop(
+    monkeypatch: pytest.MonkeyPatch, silent_port: int, credentials: SnmpCredentials
+) -> None:
+    """pysnmp loads MIB modules from disk; that belongs in the executor."""
+    engine = await asyncio.get_running_loop().run_in_executor(
+        None, snmp.create_snmp_engine
+    )
+    client = AsustorSnmpClient(
+        "127.0.0.1",
+        replace(credentials, port=silent_port),
+        engine,
+        timeout=0.05,
+        retries=0,
+    )
+    loop_thread = threading.get_ident()
+    on_loop: list[str] = []
+    real_listdir, real_open = os.listdir, builtins.open
+
+    def listdir(path: Any = ".", *args: Any, **kwargs: Any) -> Any:
+        if threading.get_ident() == loop_thread:
+            on_loop.append(f"listdir {path}")
+        return real_listdir(path, *args, **kwargs)
+
+    def open_(file: Any, *args: Any, **kwargs: Any) -> Any:
+        if threading.get_ident() == loop_thread:
+            on_loop.append(f"open {file}")
+        return real_open(file, *args, **kwargs)
+
+    # Two of the calls Home Assistant reports as blocking the event loop.
+    monkeypatch.setattr(os, "listdir", listdir)
+    monkeypatch.setattr(builtins, "open", open_)
+    try:
+        with pytest.raises(AsustorSnmpError):  # nothing answers
+            await client.async_get([snmp.OID_SERIAL])
+    finally:
+        monkeypatch.undo()
+        client.close()
+    assert on_loop == []
 
 
 def test_unknown_link_state_is_none() -> None:

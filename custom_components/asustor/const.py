@@ -29,8 +29,11 @@ CONF_SERIAL: Final = "serial"
 # ADM's "stay signed in" token: logs in again without a 2-step code.
 CONF_PASSPORT: Final = "passport"
 CONF_OTP: Final = "otp"
+# Whether the NAS shows in the sidebar panel.
+CONF_SIDEBAR_PANEL: Final = "sidebar_panel"
 
 DEFAULT_SNMP_COMMUNITY: Final = "public"
+DEFAULT_SIDEBAR_PANEL: Final = True
 
 # Keep a reported boot time unless it moves more than this, so the uptime
 # sensor does not change on every poll because of rounding in the NAS.
@@ -39,3 +42,6 @@ BOOT_TIME_TOLERANCE: Final = timedelta(seconds=60)
 # How long SNMP must stand in for ADM before a repair issue says so, so a
 # brief outage (ADM restarting, one slow answer) raises none.
 SNMP_FALLBACK_GRACE: Final = timedelta(minutes=5)
+
+# Sent after every poll, so the panel and card hear about new readings.
+SIGNAL_NAS_UPDATED: Final = f"{DOMAIN}_nas_updated"

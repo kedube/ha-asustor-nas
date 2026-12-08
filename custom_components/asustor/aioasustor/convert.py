@@ -7,6 +7,7 @@ want, or None when there is nothing meaningful.
 
 from __future__ import annotations
 
+import math
 import re
 from typing import Any
 
@@ -49,7 +50,8 @@ def as_float(value: Any) -> float | None:
             number = float(text)
         except ValueError:
             return None
-    if number == SENSOR_FAULT:
+    # float() and JSON take "nan" and "inf"; neither is a reading.
+    if number == SENSOR_FAULT or not math.isfinite(number):
         return None
     return number
 
@@ -63,7 +65,7 @@ def as_int(value: Any) -> int | None:
 def first_number(value: Any) -> float | None:
     """The first number inside text such as '10000 Mb/s'."""
     if isinstance(value, int | float) and not isinstance(value, bool):
-        return float(value)
+        return as_float(value)
     text = as_str(value)
     if text is None:
         return None

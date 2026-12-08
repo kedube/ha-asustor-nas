@@ -1,0 +1,423 @@
+{
+  "config": {
+    "flow_title": "{name}",
+    "step": {
+      "user": {
+        "description": "Koble til ADM-nettgrensesnittet på NAS-en med en konto i administratorgruppen.",
+        "data": {
+          "host": "Vert",
+          "port": "Port",
+          "ssl": "Bruk HTTPS",
+          "verify_ssl": "Verifiser TLS-sertifikatet",
+          "username": "Brukernavn",
+          "password": "Passord"
+        },
+        "data_description": {
+          "host": "Vertsnavnet eller IP-adressen til NAS-en.",
+          "port": "Porten til ADMs nettgrensesnitt: 8001 for HTTPS eller 8000 for HTTP, med mindre du har endret den.",
+          "ssl": "Koble til via HTTPS. Slå dette av kun hvis ADM bruker ukryptert HTTP.",
+          "verify_ssl": "ADM bruker et selvsignert sertifikat med mindre du har installert et eget, så dette er slått av som standard.",
+          "username": "En ADM-konto i administratorgruppen.",
+          "password": "Passordet til kontoen."
+        }
+      },
+      "two_factor": {
+        "title": "Totrinnsbekreftelse",
+        "description": "Denne kontoen bruker totrinnsbekreftelse. Skriv inn gjeldende kode fra autentiseringsappen din. Home Assistant tar vare på påloggingstoken fra ADM og trenger derfor ikke en ny kode.",
+        "data": {
+          "otp": "Bekreftelseskode"
+        },
+        "data_description": {
+          "otp": "Den 6-sifrede koden fra autentiseringsappen din."
+        }
+      },
+      "zeroconf_confirm": {
+        "description": "Home Assistant fant {name} på {host}. Logg på med en konto i administratorgruppen i ADM for å sette den opp.",
+        "data": {
+          "username": "Brukernavn",
+          "password": "Passord"
+        },
+        "data_description": {
+          "username": "En ADM-konto i administratorgruppen.",
+          "password": "Passordet til kontoen."
+        }
+      },
+      "reauth_confirm": {
+        "title": "Logg på {name} igjen",
+        "description": "ADM godtar ikke lenger den lagrede påloggingen for {name}. Skriv inn passordet til kontoen på nytt.",
+        "data": {
+          "username": "Brukernavn",
+          "password": "Passord"
+        },
+        "data_description": {
+          "username": "En ADM-konto i administratorgruppen.",
+          "password": "Passordet til kontoen."
+        }
+      },
+      "reconfigure": {
+        "description": "Endre hvordan Home Assistant kobler til NAS-en.",
+        "data": {
+          "host": "Vert",
+          "port": "Port",
+          "ssl": "Bruk HTTPS",
+          "verify_ssl": "Verifiser TLS-sertifikatet"
+        },
+        "data_description": {
+          "host": "Vertsnavnet eller IP-adressen til NAS-en.",
+          "port": "Porten til ADMs nettgrensesnitt: 8001 for HTTPS eller 8000 for HTTP, med mindre du har endret den.",
+          "ssl": "Koble til via HTTPS. Slå dette av kun hvis ADM bruker ukryptert HTTP.",
+          "verify_ssl": "ADM bruker et selvsignert sertifikat med mindre du har installert et eget, så dette er slått av som standard."
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Tilkobling mislyktes. Sjekk vert, port og HTTPS-innstillingen. Etter flere mislykkede påloggingsforsøk kan ADM Defender blokkere denne adressen en stund.",
+      "invalid_auth": "Ugyldig brukernavn eller passord.",
+      "invalid_code": "ADM godtok ikke bekreftelseskoden. Kodene endres hvert 30. sekund; prøv den gjeldende koden.",
+      "not_admin": "Kontoen er ikke med i administratorgruppen i ADM.",
+      "invalid_response": "Enheten svarte, men ikke som en ASUSTOR NAS med ADM.",
+      "unknown": "Uventet feil"
+    },
+    "abort": {
+      "already_configured": "Enhet er allerede konfigurert",
+      "already_in_progress": "Dette blir allerede konfigurert. Fullfør den eksisterende konfigurasjonen før du begynner på nytt.",
+      "reauth_successful": "Autentisering på nytt var vellykket",
+      "reconfigure_successful": "Rekonfigurasjonen var vellykket",
+      "wrong_device": "Denne adressen tilhører en annen NAS enn den som er satt opp her.",
+      "not_asustor": "Den oppdagede enheten identifiserte seg ikke som en ASUSTOR NAS."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "data": {
+          "sidebar_panel": "Vis i sidepanelet"
+        },
+        "data_description": {
+          "sidebar_panel": "Viser denne NAS-en i Asustor NAS-panelet i sidepanelet, som bare administratorer ser. Panelet forsvinner fra sidepanelet når ingen NAS vises i det. Kortet på dashbordet fungerer uansett."
+        },
+        "sections": {
+          "snmp": {
+            "name": "SNMP",
+            "description": "Du kan også lese av NAS-en via SNMP. Hvis nettgrensesnittet til ADM slutter å svare, fortsetter sensorene å oppdateres via SNMP. Slå først på SNMP i ADM under Tjenester.",
+            "data": {
+              "snmp_enabled": "Les også av NAS-en via SNMP",
+              "snmp_version": "SNMP-versjon",
+              "snmp_port": "SNMP-port"
+            },
+            "data_description": {
+              "snmp_enabled": "La dette være av med mindre du har slått på SNMP i ADM.",
+              "snmp_version": "Versjonen som er satt opp i ADM. SNMPv3 er det sikre valget.",
+              "snmp_port": "UDP-porten til SNMP-agenten, 161 som standard."
+            }
+          }
+        }
+      },
+      "snmp_community": {
+        "title": "SNMPv1 og v2c",
+        "data": {
+          "snmp_community": "Community-streng"
+        },
+        "data_description": {
+          "snmp_community": "Den skrivebeskyttede community-strengen som er angitt i ADM."
+        }
+      },
+      "snmp_v3": {
+        "title": "SNMPv3",
+        "data": {
+          "snmp_username": "Brukernavn",
+          "snmp_auth_protocol": "Autentiseringsprotokoll",
+          "snmp_auth_key": "Autentiseringspassord",
+          "snmp_priv_protocol": "Krypteringsprotokoll",
+          "snmp_priv_key": "Krypteringspassord"
+        },
+        "data_description": {
+          "snmp_username": "SNMPv3-brukeren som er angitt i ADM.",
+          "snmp_auth_protocol": "Hvordan forespørsler signeres.",
+          "snmp_auth_key": "SNMPv3-passordet som er angitt i ADM.",
+          "snmp_priv_protocol": "Hvordan forespørsler krypteres.",
+          "snmp_priv_key": "Krypteringspassordet; ofte det samme som autentiseringspassordet."
+        }
+      }
+    },
+    "error": {
+      "snmp_cannot_connect": "NAS-en svarte ikke via SNMP. Sjekk at SNMP er slått på i ADM, og at versjon og påloggingsinformasjon stemmer.",
+      "snmp_no_serial": "Enheten svarte via SNMP, men rapporterte ikke noe ASUSTOR-serienummer.",
+      "snmp_wrong_device": "En annen NAS svarte via SNMP på denne adressen."
+    }
+  },
+  "selector": {
+    "snmp_version": {
+      "options": {
+        "v1": "SNMPv1",
+        "v2c": "SNMPv2c",
+        "v3": "SNMPv3"
+      }
+    },
+    "snmp_auth_protocol": {
+      "options": {
+        "none": "Ingen",
+        "md5": "MD5",
+        "sha": "SHA",
+        "sha256": "SHA-256"
+      }
+    },
+    "snmp_priv_protocol": {
+      "options": {
+        "none": "Ingen",
+        "des": "DES",
+        "aes": "AES"
+      }
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "datasync_problem": {
+        "name": "Problem med DataSync {connection}"
+      },
+      "disk_problem": {
+        "name": "Diskproblem"
+      },
+      "network_link": {
+        "name": "Kobling på {port}"
+      },
+      "ups_on_battery": {
+        "name": "UPS på batteri"
+      },
+      "volume_degraded": {
+        "name": "Problem med {volume}"
+      }
+    },
+    "button": {
+      "shutdown": {
+        "name": "Slå av"
+      },
+      "sleep": {
+        "name": "Hvilemodus"
+      },
+      "wake": {
+        "name": "Vekke"
+      }
+    },
+    "sensor": {
+      "backup_last_run": {
+        "name": "Siste kjøring av sikkerhetskopiering {job}"
+      },
+      "backup_next_run": {
+        "name": "Neste kjøring av sikkerhetskopiering {job}"
+      },
+      "backup_status": {
+        "name": "Sikkerhetskopiering {job}",
+        "state": {
+          "finished": "Fullført",
+          "warning": "Fullført med advarsler",
+          "failed": "Mislyktes",
+          "running": "Kjører",
+          "aborted": "Avbrutt",
+          "never_run": "Aldri kjørt"
+        }
+      },
+      "cpu_core_usage": {
+        "name": "Bruk av CPU-kjerne {core}"
+      },
+      "cpu_temperature": {
+        "name": "CPU-temperatur"
+      },
+      "cpu_usage": {
+        "name": "CPU-bruk"
+      },
+      "datasync_next_sync": {
+        "name": "Neste synkronisering for DataSync {connection}"
+      },
+      "datasync_status": {
+        "name": "DataSync {connection}",
+        "state": {
+          "done": "Oppdatert",
+          "syncing": "Synkroniserer",
+          "pause": "Pauset",
+          "scheduled": "Planlagt",
+          "auth_failed": "Tilgang tilbakekalt eller utløpt",
+          "lost_local_folder": "Lokal mappe mangler",
+          "lost_remote_folder": "Fjernmappe mangler",
+          "local_no_space": "Lokal lagring full",
+          "remote_no_space": "Fjernlagring full",
+          "disconnected": "Frakoblet",
+          "ezsync_volume_failed": "NAS-volum utilgjengelig",
+          "dropbox_invalid_root": "Dropbox-kontotype endret"
+        }
+      },
+      "datasync_unsynced_files": {
+        "name": "Usynkroniserte filer i DataSync {connection}"
+      },
+      "disk_life_left": {
+        "name": "Gjenværende levetid"
+      },
+      "disk_size": {
+        "name": "Kapasitet"
+      },
+      "disk_smart_status": {
+        "name": "S.M.A.R.T.-status",
+        "state": {
+          "healthy": "Feilfri",
+          "normal": "Normal",
+          "risky": "Risikabel",
+          "dangerous": "Farlig",
+          "bad": "Dårlig"
+        }
+      },
+      "disk_status": {
+        "name": "Status",
+        "state": {
+          "good": "Bra",
+          "normal": "Normal",
+          "idle": "I hvile",
+          "sync": "Synkronisert",
+          "spare": "Reserve",
+          "waiting": "Venter",
+          "rebuilding": "Gjenoppbygges",
+          "fsiniting": "Oppretter filsystem",
+          "inactive": "Inaktiv",
+          "abnormal": "Unormal",
+          "faulty": "Defekt",
+          "faulty_spare": "Defekt reserve",
+          "faulty_spare_rebuilding": "Defekt reserve, gjenoppbygges",
+          "removed": "Fjernet"
+        }
+      },
+      "disk_temperature": {
+        "name": "Temperatur"
+      },
+      "disk_written": {
+        "name": "Skrevne data"
+      },
+      "fan_speed": {
+        "name": "Hastighet for vifte {fan}"
+      },
+      "lan_chip_temperature": {
+        "name": "Temperatur for nettverksbrikke"
+      },
+      "last_boot": {
+        "name": "Siste oppstart"
+      },
+      "memory_total": {
+        "name": "Installert minne"
+      },
+      "memory_usage": {
+        "name": "Minnebruk"
+      },
+      "network_download": {
+        "name": "Nedlasting på {port}"
+      },
+      "network_link_speed": {
+        "name": "Koblingshastighet på {port}"
+      },
+      "network_received": {
+        "name": "Mottatte data på {port}"
+      },
+      "network_sent": {
+        "name": "Sendte data på {port}"
+      },
+      "network_upload": {
+        "name": "Opplasting på {port}"
+      },
+      "system_temperature": {
+        "name": "Systemtemperatur"
+      },
+      "ups_battery": {
+        "name": "UPS-batteri"
+      },
+      "ups_runtime": {
+        "name": "UPS-driftstid"
+      },
+      "volume_file_system": {
+        "name": "Filsystem på {volume}"
+      },
+      "volume_free": {
+        "name": "Ledig plass på {volume}"
+      },
+      "volume_raid_level": {
+        "name": "RAID-nivå for {volume}"
+      },
+      "volume_status": {
+        "name": "Status for {volume}",
+        "state": {
+          "healthy": "Feilfri",
+          "clean": "Ren",
+          "active": "Aktiv",
+          "checking": "Kontrollerer",
+          "resyncing": "Resynkroniserer",
+          "rebuilding": "Gjenoppbygges",
+          "recovering": "Gjenopprettes",
+          "reshaping": "Omformes",
+          "appending": "Legger til disker",
+          "migrating": "Migrerer",
+          "fsexpanding": "Utvider filsystem",
+          "fsiniting": "Oppretter filsystem",
+          "creating": "Opprettes",
+          "degraded": "Degradert",
+          "failed": "Havarert",
+          "inactive": "Inaktiv",
+          "locked": "Låst",
+          "protected": "Beskyttet",
+          "removed": "Fjernet",
+          "corrupted": "Skadet"
+        }
+      },
+      "volume_sync_progress": {
+        "name": "Synkroniseringsfremdrift for {volume}"
+      },
+      "volume_total": {
+        "name": "Kapasitet for {volume}"
+      },
+      "volume_used": {
+        "name": "Brukt plass på {volume}"
+      },
+      "volume_used_percent": {
+        "name": "Utnyttelse av {volume}"
+      }
+    },
+    "switch": {
+      "app": {
+        "name": "{app}"
+      }
+    },
+    "update": {
+      "app_update": {
+        "name": "Oppdatering for {app}"
+      },
+      "firmware": {
+        "name": "ADM"
+      }
+    }
+  },
+  "exceptions": {
+    "action_failed": {
+      "message": "NAS-en kunne ikke utføre handlingen: {error}"
+    },
+    "adm_required": {
+      "message": "Dette krever nettgrensesnittet til ADM, som ikke er satt opp."
+    },
+    "invalid_auth": {
+      "message": "ADM godtar ikke lenger den lagrede påloggingen."
+    },
+    "nas_busy": {
+      "message": "NAS-en er opptatt ({task}) og må ikke avbrytes. Prøv igjen når den er ferdig."
+    },
+    "update_failed": {
+      "message": "Avlesning av NAS-en mislyktes: {error}"
+    },
+    "wrong_device": {
+      "message": "Forventet NAS {expected} på denne adressen, men fant {found}."
+    }
+  },
+  "issues": {
+    "wrong_device": {
+      "title": "{title} svarer som en annen NAS",
+      "description": "Adressen til {title} tilhører nå NAS-en med serienummer {found}, ikke {expected}. Endre adressen med valget Konfigurer på nytt for integrasjonen, eller slett NAS-en og legg den til på nytt."
+    },
+    "snmp_fallback": {
+      "title": "{title} leses av via SNMP fordi ADM ikke svarer",
+      "description": "I mer enn 5 minutter har nettgrensesnittet til ADM ikke svart på noen av eller alle forespørslene fra Home Assistant til {title}, så SNMP trer inn i stedet. Funksjoner som bare ADM leverer, for eksempel apper, sikkerhetskopieringsjobber og fastvareoppdateringer, samt knappene og bryterne, fungerer kanskje ikke før ADM svarer igjen.\n\nADM starter kanskje på nytt eller er opptatt. Hvis dette begynte etter en ADM-oppdatering, kan oppdateringen ha endret nettgrensesnittet til ADM: se etter en oppdatering av denne integrasjonen. Loggen til Home Assistant viser hvilke målinger som hentes via SNMP i stedet, og den siste feilen fra ADM. Denne meldingen forsvinner av seg selv når ADM svarer igjen."
+    }
+  }
+}

@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Asustor NAS panel and card: demo</title>
+    <style>
+      /* Home Assistant's default theme, light and dark. */
+      :root {
+        --primary-color: #03a9f4;
+        --accent-color: #ff9800;
+        --primary-background-color: #fafafa;
+        --secondary-background-color: #e5e5e5;
+        --card-background-color: #ffffff;
+        --primary-text-color: #212121;
+        --secondary-text-color: #727272;
+        --disabled-text-color: #bdbdbd;
+        --text-primary-color: #ffffff;
+        --divider-color: rgba(0, 0, 0, 0.12);
+        --error-color: #db4437;
+        --warning-color: #ffa600;
+        --success-color: #43a047;
+        --info-color: #039be5;
+        --app-header-background-color: var(--primary-color);
+        --app-header-text-color: var(--text-primary-color);
+        --sidebar-background-color: var(--card-background-color);
+        --sidebar-text-color: var(--primary-text-color);
+        --sidebar-icon-color: rgba(0, 0, 0, 0.5);
+        --sidebar-selected-icon-color: var(--primary-color);
+        --sidebar-selected-text-color: var(--primary-color);
+        --switch-checked-button-color: var(--primary-color);
+        --switch-checked-track-color: var(--primary-color);
+        --switch-unchecked-button-color: #fafafa;
+        --switch-unchecked-track-color: #000000;
+        --ha-card-border-radius: 12px;
+        --ha-card-border-width: 1px;
+        --ha-card-border-color: var(--divider-color);
+        --ha-font-family-body: Roboto, Noto, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        --header-height: 56px;
+        color-scheme: light;
+      }
+      :root.dark {
+        --primary-background-color: #111111;
+        --secondary-background-color: #282828;
+        --card-background-color: #1c1c1c;
+        --primary-text-color: #e1e1e1;
+        --secondary-text-color: #9b9b9b;
+        --disabled-text-color: #6f6f6f;
+        --divider-color: rgba(225, 225, 225, 0.12);
+        --app-header-background-color: #101e24;
+        --app-header-text-color: #e1e1e1;
+        --sidebar-icon-color: #9b9b9b;
+        --switch-unchecked-button-color: #999999;
+        --switch-unchecked-track-color: #9b9b9b;
+        color-scheme: dark;
+      }
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        background: var(--primary-background-color);
+        color: var(--primary-text-color);
+        font-family: var(--ha-font-family-body);
+        -webkit-font-smoothing: antialiased;
+      }
+      #app {
+        display: flex;
+        height: 100%;
+      }
+      .ha-sidebar {
+        width: 56px;
+        flex: none;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 4px;
+        padding-bottom: 8px;
+        background: var(--sidebar-background-color);
+        border-inline-end: 1px solid var(--divider-color);
+      }
+      .ha-logo {
+        height: var(--header-height);
+        display: grid;
+        place-items: center;
+        font-weight: 600;
+        font-size: 14px;
+        color: var(--secondary-text-color);
+        border-bottom: 1px solid var(--divider-color);
+        width: 100%;
+        margin-bottom: 4px;
+      }
+      .ha-item {
+        display: grid;
+        place-items: center;
+        width: 40px;
+        height: 40px;
+        border-radius: 8px;
+        color: var(--sidebar-icon-color);
+      }
+      .ha-item:hover {
+        background: color-mix(in srgb, var(--primary-text-color) 6%, transparent);
+      }
+      .ha-item.selected {
+        color: var(--sidebar-selected-icon-color);
+        background: color-mix(in srgb, var(--primary-color) 14%, transparent);
+      }
+      .ha-spacer {
+        flex: 1;
+      }
+      .ha-main {
+        flex: 1;
+        min-width: 0;
+        height: 100%;
+      }
+      asustor-panel {
+        display: flex;
+        height: 100%;
+      }
+      .dashboard {
+        height: 100%;
+        overflow-y: auto;
+      }
+      .ha-toolbar {
+        height: var(--header-height);
+        display: flex;
+        align-items: center;
+        padding: 0 16px;
+        font-size: 20px;
+        background: var(--app-header-background-color);
+        color: var(--app-header-text-color);
+      }
+      /* Like a sections dashboard: columns 320 to 500 pixels wide. */
+      .sections {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 500px));
+        gap: 16px;
+        padding: 16px;
+        align-items: start;
+      }
+      #more-info {
+        border: none;
+        border-radius: 24px;
+        padding: 24px;
+        min-width: min(360px, calc(100vw - 48px));
+        background: var(--card-background-color);
+        color: var(--primary-text-color);
+      }
+      #more-info::backdrop {
+        background: rgba(0, 0, 0, 0.45);
+      }
+      #more-info h2 {
+        margin: 0 0 4px;
+        font-size: 22px;
+        font-weight: 400;
+      }
+      #more-info .id {
+        margin: 0 0 16px;
+        color: var(--secondary-text-color);
+        font-size: 13px;
+      }
+      #more-info .state {
+        font-size: 28px;
+        margin: 8px 0;
+      }
+      #more-info .actions {
+        display: flex;
+        justify-content: flex-end;
+        gap: 8px;
+        margin-top: 24px;
+      }
+      #more-info button {
+        font: inherit;
+        font-size: 14px;
+        font-weight: 500;
+        padding: 8px 16px;
+        border-radius: 18px;
+        border: 1px solid var(--divider-color);
+        background: transparent;
+        color: var(--primary-color);
+        cursor: pointer;
+      }
+      #toast {
+        position: fixed;
+        left: 50%;
+        bottom: 24px;
+        transform: translate(-50%, 120px);
+        max-width: calc(100vw - 48px);
+        padding: 14px 20px;
+        border-radius: 8px;
+        background: #323232;
+        color: #f1f1f1;
+        font-size: 14px;
+        box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+        transition: transform 0.2s ease;
+      }
+      #toast.shown {
+        transform: translate(-50%, 0);
+      }
+    </style>
+  </head>
+  <body>
+    <div id="app"></div>
+    <dialog id="more-info"></dialog>
+    <div id="toast" role="status"></div>
+    <script type="module" src="/build/demo.js"></script>
+    <script>
+      // Reload when the demo is rebuilt.
+      new EventSource("/esbuild").addEventListener("change", () => location.reload());
+    </script>
+  </body>
+</html>

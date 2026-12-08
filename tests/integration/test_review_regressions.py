@@ -8,6 +8,7 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.asustor import binary_sensor, sensor
 from custom_components.asustor.aioasustor import (
+    AsustorConnectionError,
     AsustorSnmpError,
     DataSource,
     NasData,
@@ -57,6 +58,40 @@ async def test_diagnostics_do_not_leak_mac_or_host(hass: HomeAssistant) -> None:
     text = json.dumps(await async_get_config_entry_diagnostics(hass, entry))
     for secret in ("021132aabbcc", MAC, HOST, "secret", "AS0000000000TEST"):
         assert secret not in text
+
+
+async def test_diagnostics_hide_the_address_a_name_resolved_to(
+    hass: HomeAssistant,
+) -> None:
+    """Errors name the address a host name resolved to: for a DDNS name,
+    the home's public address."""
+    entry = _entry()
+    entry.add_to_hass(hass)
+    hass.config_entries.async_update_entry(
+        entry, data={**entry.data, "host": "nas.example"}
+    )
+    coordinator = MagicMock()
+    coordinator.data = NasData(system=SystemInfo(serial="AS0000000000TEST"))
+    error = (
+        "Cannot connect to host nas.example:8001 ssl:default"
+        f" [Connect call failed ('{HOST}', 8001)];"
+        " also tried 2001:db8::20, [fe80::1%en0]:8001 and 198.51.100.7:8001"
+        " at 12:00:01 on ADM 5.1.5.RNU1, MAC 02:11:32:aa:bb:cc"
+    )
+    coordinator.nas = MagicMock(
+        adm=MagicMock(),
+        snmp=None,
+        last_errors={DataSource.ADM: AsustorConnectionError(error)},
+    )
+    entry.runtime_data = coordinator
+
+    diagnostics = await async_get_config_entry_diagnostics(hass, entry)
+    text = diagnostics["sources"]["last_errors"]["adm"]
+    for address in ("nas.example", HOST, "2001:db8::20", "fe80::1", "198.51.100.7"):
+        assert address not in text
+    # What helps a bug report stays.
+    for kept in ("Connect call failed", "8001", "12:00:01", "5.1.5.RNU1"):
+        assert kept in text
 
 
 async def test_entities_appear_when_a_reading_shows_up_later(

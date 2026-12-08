@@ -19,6 +19,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from enum import StrEnum
+import ipaddress
 import logging
 import re
 from time import monotonic
@@ -199,9 +200,12 @@ def create_snmp_engine() -> hlapi.SnmpEngine:
     """Create an SNMP engine.
 
     This reads MIB modules from disk, so callers inside an event loop should
-    run it in an executor.
+    run it in an executor. It loads them all now: the first request would
+    otherwise load more of them (transport, USM) inside the event loop.
     """
-    return hlapi.SnmpEngine()
+    engine = hlapi.SnmpEngine()
+    engine.get_mib_builder().load_modules()
+    return engine
 
 
 class AsustorSnmpClient:
@@ -250,8 +254,11 @@ class AsustorSnmpClient:
 
     async def _get_target(self) -> Any:
         if self._target is None:
+            transport: Any = hlapi.UdpTransportTarget  # IPv4 only
+            if _is_ipv6(self._host):
+                transport = hlapi.Udp6TransportTarget
             try:
-                self._target = await hlapi.UdpTransportTarget.create(
+                self._target = await transport.create(
                     (self._host, self._credentials.port),
                     timeout=self._timeout,
                     retries=self._retries,
@@ -292,10 +299,8 @@ class AsustorSnmpClient:
                 if error_status:
                     # SNMPv1 rejects the whole request when one OID does not
                     # exist and says which one; drop it and ask again.
-                    index = as_int(error_index) or 0
-                    if as_int(error_status) == _NO_SUCH_NAME and 0 < index <= len(
-                        pending
-                    ):
+                    status, index = _code(error_status), _code(error_index)
+                    if status == _NO_SUCH_NAME and 0 < index <= len(pending):
                         result[pending.pop(index - 1)] = None
                         continue
                     raise AsustorSnmpError(str(error_status))
@@ -386,6 +391,26 @@ def _to_python(value: Any) -> Any:
     if isinstance(value, univ.ObjectIdentifier):
         return str(value)
     return value
+
+
+def _code(value: Any) -> int:
+    """An SNMP error status or index as a number.
+
+    pysnmp gives pyasn1 Integers, whose text is a name ("noSuchName"), so
+    they are read with int() rather than as text.
+    """
+    try:
+        return int(value)
+    except TypeError, ValueError, PyAsn1Error:  # PyAsn1Error: no value
+        return 0
+
+
+def _is_ipv6(host: str) -> bool:
+    """Whether the host is an IPv6 address, which needs the IPv6 transport."""
+    try:
+        return ipaddress.ip_address(host).version == 6
+    except ValueError:
+        return False  # an IPv4 address or a host name
 
 
 # ----------------------------------------------------------------- parsing
