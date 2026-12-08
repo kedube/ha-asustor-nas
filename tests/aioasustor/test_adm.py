@@ -469,6 +469,7 @@ async def test_fetch_reads_everything(
     assert set(data.disks) == {"m_2_1", "m_2_2"}
     disk = data.disks["m_2_1"]
     assert disk.bay == "M.2-1"
+    assert disk.number == 32  # ADM's drive id, which SNMP shows as "Disk32"
     assert disk.kind == "NVMe SSD"
     assert disk.temperature == 45
     assert disk.size_gb == 2000.4

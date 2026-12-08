@@ -20,6 +20,7 @@ from custom_components.asustor.aioasustor.snmp import (
     SnmpVersion,
     parse_disks,
     parse_snapshot,
+    parse_ups,
 )
 
 NOW = datetime(2026, 12, 6, 12, 0, tzinfo=UTC)
@@ -27,41 +28,63 @@ MAC = bytes.fromhex("021132aabbcc")
 
 
 def _snapshot(**overrides: Any) -> SnmpSnapshot:
+    """A snapshot shaped like ADM 5.1.5's answers on an FS6806X."""
     scalars: dict[str, Any] = {
         snmp.OID_SERIAL: b"AS0000000000TEST",
         snmp.OID_ADM_VERSION: b"5.1.5.RNU1",
         snmp.OID_BIOS_VERSION: b"1.31",
-        snmp.OID_UPGRADE_AVAILABLE: b"Unavailable",
-        snmp.OID_MODEL: b"FS6806X",
+        snmp.OID_UPGRADE_AVAILABLE: b"The ADM is latest version",
+        snmp.OID_MODEL: b"AS6806F",
         snmp.OID_CPU_MODEL: b"AMD Ryzen Embedded V3C14",
-        snmp.OID_CPU_TEMPERATURE: 48,
-        snmp.OID_SYSTEM_TEMPERATURE: 37,
-        snmp.OID_MEMORY_TOTAL: 8000,
-        snmp.OID_MEMORY_FREE: 2000,
         snmp.OID_SYS_NAME: b"nas",
         snmp.OID_HR_UPTIME: 360000,  # one hour in hundredths of a second
     }
     tables: dict[str, dict[tuple[int, ...], Any]] = {
-        snmp.TABLE_CPU: {(2, 1): 10, (2, 2): 20, (2, 3): 30, (2, 4): 40},
+        snmp.TABLE_CPU: {(2, 0): 10, (2, 1): 20, (2, 2): 30, (2, 3): 40},
         snmp.TABLE_FAN: {(2, 1): 1250},
+        snmp.TABLE_TEMPERATURE: {(1, 1): 1, (2, 1): 48, (3, 1): 37},
+        snmp.TABLE_MEMORY: {(1, 1): 1, (2, 1): 8000, (3, 1): 2000, (4, 1): 25},
         snmp.TABLE_DISK: {
-            (2, 1): b"M.2 Slot 1",
+            (1, 1): 1,
+            (2, 1): b"Disk32",
             (3, 1): b"Samsung SSD 990 PRO 2TB",
             (4, 1): b"M.2",
             (5, 1): b"Good",
-            (6, 1): b"Healthy",
+            (6, 1): b"",
             (7, 1): 41,
-            (8, 1): 2000,
+            (8, 1): 1863,  # GiB
+            (1, 2): 2,
+            (2, 2): b"Disk33",
+            (3, 2): b"Samsung SSD 990 PRO 2TB",
+            (4, 2): b"M.2",
+            (5, 2): b"Good",
+            (6, 2): b"Healthy",
+            (7, 2): 40,
+            (8, 2): 1863,
         },
         snmp.TABLE_VOLUME: {
+            (1, 1): 1,
             (2, 1): b"Volume1",
-            (3, 1): b"Raid5",
-            (4, 1): b"Healthy",
-            (5, 1): b"btrfs",
-            (6, 1): 9000,
-            (7, 1): 6000,
+            (3, 1): b"raid6",
+            (4, 1): b"healthy",
+            (5, 1): b"EXT4",
+            (6, 1): 14768,  # GiB
+            (7, 1): 10837,
         },
-        snmp.TABLE_UPS: {},
+        # With no UPS connected, ADM still answers a row for the USB hub.
+        snmp.TABLE_UPS: {
+            (1, 1): 1,
+            (2, 1): b"",
+            (3, 1): b"",
+            (4, 1): b"0x1d6b",
+            (5, 1): b"0x0002",
+            (6, 1): b"",
+            (7, 1): b"OB",
+            (8, 1): 0,
+            (9, 1): 0,
+            (10, 1): 0,
+            (11, 1): 0,
+        },
         snmp.TABLE_IF: {
             (2, 1): b"lo",
             (3, 1): 24,
@@ -94,7 +117,7 @@ def test_parse_full_snapshot() -> None:
     data = parse_snapshot(_snapshot(), now=NOW)
 
     assert data.system.serial == "AS0000000000TEST"
-    assert data.system.model == "FS6806X"
+    assert data.system.model == "AS6806F"
     assert data.system.hostname == "nas"
     assert data.system.adm_version == "5.1.5.RNU1"
     assert data.system.update_available is False
@@ -103,22 +126,28 @@ def test_parse_full_snapshot() -> None:
     assert data.resources.cpu_usage == 25.0
     assert data.resources.cpu_core_usage == [10.0, 20.0, 30.0, 40.0]
     assert data.resources.cpu_temperature == 48
+    assert data.resources.system_temperature == 37
+    assert data.resources.memory_total_mb == 8000
     assert data.resources.memory_used_percent == 75.0
     assert data.resources.fans == {"1": 1250}
 
-    disk = data.disks["m_2_slot_1"]
-    assert disk.bay == "M.2 Slot 1"
-    assert disk.smart_status == "Healthy"
-    assert disk.smart_ok is True
+    disk = data.disks["disk32"]
+    assert disk.bay == "Disk32"
+    assert disk.number == 32
+    assert disk.smart_status is None  # empty for NVMe drives
     assert disk.temperature == 41
-    assert disk.size_gb == 2000
+    assert disk.size_gb == 2000.38  # 1863 GiB
+    assert data.disks["disk33"].smart_ok is True
 
     volume = data.volumes["volume_1"]
-    assert volume.raid_level == "Raid5"
-    assert volume.used_gb == 3000
-    assert volume.used_percent == pytest.approx(33.3)
+    assert volume.raid_level == "raid6"
+    assert volume.file_system == "ext4"
+    assert volume.total_gb == 15857.02  # 14768 GiB
+    assert volume.free_gb == 11636.14
+    assert volume.used_percent == pytest.approx(26.6)
     assert volume.degraded is False
 
+    # The USB hub row is not a UPS.
     assert data.ups is None
 
     # Only the physical port with a MAC survives: lo, veth and eth1 drop out.
@@ -141,54 +170,96 @@ def test_old_disk_layout_without_smart_column() -> None:
             (4, 7): b"SATA",
             (5, 7): b"Idle",
             (6, 7): 35,
-            (7, 7): 4000,
+            (7, 7): 3726,
         }
     )
     disk = disks["1"]
     assert disk.smart_status is None
     assert disk.smart_ok is None
     assert disk.temperature == 35
-    assert disk.size_gb == 4000
+    assert disk.size_gb == 4000.76
+    assert disk.number is None
 
 
-def test_ups_and_update_available() -> None:
-    data = parse_snapshot(
-        _snapshot(
-            scalars={snmp.OID_UPGRADE_AVAILABLE: b"Available"},
-            tables={
-                snmp.TABLE_UPS: {
-                    (2, 1): b"APC",
-                    (3, 1): b"Back-UPS ES 700",
-                    (6, 1): 1800,
-                    (7, 1): 97,
-                }
-            },
-        ),
-        now=NOW,
+@pytest.mark.parametrize(
+    ("status", "on_battery"),
+    [(b"OL", False), (b"OL CHRG", False), (b"OB DISCHRG", True), (b"OB LB", True)],
+)
+def test_ups(status: bytes, on_battery: bool) -> None:
+    ups = parse_ups(
+        {
+            (1, 1): 1,
+            (2, 1): b"APC",
+            (3, 1): b"Back-UPS ES 700",
+            (4, 1): b"0x051d",
+            (5, 1): b"0x0002",
+            (6, 1): b"medium",
+            (7, 1): status,
+            (8, 1): 1800,
+            (9, 1): 97,
+            (10, 1): 10,
+            (11, 1): 120,
+        }
     )
-    assert data.system.update_available is True
-    assert data.ups is not None
-    assert data.ups.manufacturer == "APC"
-    assert data.ups.runtime_seconds == 1800
-    assert data.ups.battery_charge == 97
+    assert ups is not None
+    assert (ups.manufacturer, ups.model) == ("APC", "Back-UPS ES 700")
+    assert ups.runtime_seconds == 1800
+    assert ups.battery_charge == 97
+    assert ups.on_battery is on_battery
+    assert ups.status == ("on_battery" if on_battery else "online")
+
+
+@pytest.mark.parametrize(
+    "row",
+    [
+        {},
+        # No manufacturer or model: the USB hub ADM lists without a UPS.
+        {(2, 1): b"", (3, 1): b"", (7, 1): b"OB", (8, 1): 0, (9, 1): 0},
+        # A UPS that reports no status it can be read by.
+        {(2, 1): b"APC", (3, 1): b"Back-UPS", (7, 1): b""},
+    ],
+)
+def test_no_ups(row: dict[tuple[int, ...], Any]) -> None:
+    assert parse_ups(row) is None
+
+
+@pytest.mark.parametrize(
+    ("text", "available"),
+    [
+        (b"The ADM is latest version", False),
+        (b"Unavailable", False),
+        (b"Available", True),
+        (b"There is a new version ready for download", True),
+        (b"", None),
+        (None, None),
+    ],
+)
+def test_update_available(text: bytes | None, available: bool | None) -> None:
+    data = parse_snapshot(
+        _snapshot(scalars={snmp.OID_UPGRADE_AVAILABLE: text}), now=NOW
+    )
+    assert data.system.update_available is available
 
 
 def test_missing_values_are_none() -> None:
     data = parse_snapshot(
         _snapshot(
-            scalars={
-                snmp.OID_HR_UPTIME: None,
-                snmp.OID_UPGRADE_AVAILABLE: None,
-                snmp.OID_MEMORY_FREE: None,
+            scalars={snmp.OID_HR_UPTIME: None},
+            tables={
+                snmp.TABLE_CPU: {},
+                snmp.TABLE_FAN: {(2, 1): None},
+                snmp.TABLE_TEMPERATURE: {},
+                snmp.TABLE_MEMORY: {},
+                snmp.TABLE_UPS: {},
             },
-            tables={snmp.TABLE_CPU: {}, snmp.TABLE_FAN: {(2, 1): None}},
         )
     )
     assert data.system.boot_time is None
-    assert data.system.update_available is None
     assert data.resources.cpu_usage is None
+    assert data.resources.cpu_temperature is None
     assert data.resources.memory_used_percent is None
     assert data.resources.fans == {}
+    assert data.ups is None
 
 
 def test_missing_serial_is_an_error() -> None:
@@ -217,7 +288,7 @@ async def test_get_converts_values() -> None:
             0,
             [
                 _bind(snmp.OID_SERIAL, rfc1902.OctetString(b"AS1")),
-                _bind(snmp.OID_CPU_TEMPERATURE, rfc1902.Integer32(50)),
+                _bind(snmp.OID_BIOS_VERSION, rfc1902.Integer32(50)),
                 _bind(snmp.OID_HR_UPTIME, rfc1902.TimeTicks(100)),
                 _bind(snmp.OID_MODEL, rfc1905.NoSuchObject()),
                 _bind("1.3.6.1.2.1.1.2.0", univ.ObjectIdentifier("1.3.6.1.4.1")),
@@ -231,7 +302,7 @@ async def test_get_converts_values() -> None:
         result = await client.async_get((snmp.OID_SERIAL,))
     assert result == {
         snmp.OID_SERIAL: b"AS1",
-        snmp.OID_CPU_TEMPERATURE: 50,
+        snmp.OID_BIOS_VERSION: 50,
         snmp.OID_HR_UPTIME: 100,
         snmp.OID_MODEL: None,
         "1.3.6.1.2.1.1.2.0": "1.3.6.1.4.1",
@@ -463,7 +534,9 @@ def test_pysnmp_is_imported_with_the_module() -> None:
 
 def test_sensor_fault_value_is_dropped() -> None:
     """ADM marks a broken sensor with -2147483648; never show that as °C."""
+    temperatures = {(1, 1): 1, (2, 1): 48, (3, 1): -2147483648}
     data = parse_snapshot(
-        _snapshot(scalars={snmp.OID_SYSTEM_TEMPERATURE: -2147483648}), now=NOW
+        _snapshot(tables={snmp.TABLE_TEMPERATURE: temperatures}), now=NOW
     )
+    assert data.resources.cpu_temperature == 48
     assert data.resources.system_temperature is None

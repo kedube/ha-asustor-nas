@@ -107,7 +107,9 @@ it tells you what the NAS is busy with instead.
 
 If ADM stops answering and SNMP is on, the system, drive, volume, network
 and UPS readings keep updating over SNMP. Apps, backup jobs, updates and
-all controls except Wake need ADM.
+all controls except Wake need ADM. SNMP only stands in for the drives,
+volumes and ports ADM has reported since Home Assistant started: it names
+them differently, and ADM's answer is how it knows which is which.
 
 ## Requirements
 
@@ -183,6 +185,9 @@ address.
 
 1. In ADM, open **Services > SNMP**, turn SNMP on, and pick either SNMPv2c
    with a community name, or SNMPv3 with a user (SNMPv3 is more secure).
+   ADM also requires a trap level and a trap address, but the integration
+   does not use traps: tick only **Critical** and enter the NAS's own IP
+   address, so the traps never leave the NAS.
 2. In Home Assistant, open the NAS under **Settings > Devices & services**,
    choose **Configure**, turn on **Also read the NAS over SNMP**, and enter
    the same settings:

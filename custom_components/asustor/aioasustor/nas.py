@@ -10,7 +10,7 @@ the user can fix the credentials.
 from __future__ import annotations
 
 import asyncio
-from dataclasses import dataclass, fields
+from dataclasses import dataclass, fields, replace
 from datetime import datetime, timedelta
 import logging
 from time import monotonic
@@ -19,6 +19,7 @@ from typing import Any, Protocol
 from .exceptions import AsustorAuthenticationError, AsustorError
 from .models import (
     DataSource,
+    Disk,
     NasData,
     NetworkInterface,
     Resources,
@@ -145,6 +146,8 @@ class AsustorNas:
         self._counters: dict[str, _Counter] = {}
         # Keys of each collection the last time ADM provided it.
         self._adm_keys: dict[str, set[str]] = {}
+        # ADM's key and name for each drive, by ADM's drive number.
+        self._adm_drives: dict[int, tuple[str, str]] = {}
         self.last_errors: dict[DataSource, AsustorError] = {}
 
     def _failed(self, source: DataSource, err: AsustorError) -> None:
@@ -204,7 +207,9 @@ class AsustorNas:
 
         The two sources may name an item differently. Without this, every
         switch between them would add new entities and devices for the other
-        spelling. Items that both name the same way keep updating.
+        spelling. Drives get ADM's names back through ADM's drive numbers;
+        volumes and ports have the same keys in both. Until ADM has answered
+        once, SNMP cannot tell which item is which, so it shows none.
         """
         if self.adm is None:
             return
@@ -213,13 +218,32 @@ class AsustorNas:
             source = data.sources.get(section)
             if source is DataSource.ADM:
                 self._adm_keys[section] = set(items)
-            elif source is DataSource.SNMP and section in self._adm_keys:
-                known = self._adm_keys[section]
+                if section == "disks":
+                    self._adm_drives = {
+                        disk.number: (key, disk.bay)
+                        for key, disk in items.items()
+                        if disk.number is not None
+                    }
+            elif source is DataSource.SNMP:
+                if section == "disks":
+                    items = self._with_adm_names(items)
+                known = self._adm_keys.get(section, set())
                 setattr(
                     data,
                     section,
                     {key: item for key, item in items.items() if key in known},
                 )
+
+    def _with_adm_names(self, disks: dict[str, Disk]) -> dict[str, Disk]:
+        """Give SNMP's drives the key and name ADM uses for them."""
+        renamed: dict[str, Disk] = {}
+        for key, disk in disks.items():
+            adm = self._adm_drives.get(disk.number) if disk.number is not None else None
+            if adm is None:
+                renamed[key] = disk
+            else:
+                renamed[adm[0]] = replace(disk, key=adm[0], bay=adm[1])
+        return renamed
 
     def _add_rates(self, interfaces: dict[str, NetworkInterface]) -> None:
         """Turn byte counters into bytes per second since the last sample.

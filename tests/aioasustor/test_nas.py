@@ -227,6 +227,73 @@ async def test_fallback_does_not_invent_new_items() -> None:
     assert second.disks == {}
 
 
+async def test_fallback_gives_drives_their_adm_names() -> None:
+    """SNMP calls drives "Disk<number>"; ADM's drive number links the names."""
+    adm = AsyncMock()
+    adm_reading = _adm()
+    adm_reading.disks = {
+        "m_2_1": Disk(key="m_2_1", bay="M.2-1", temperature=40, number=32),
+        "m_2_2": Disk(key="m_2_2", bay="M.2-2", temperature=41, number=33),
+    }
+    adm.async_fetch.return_value = adm_reading
+    snmp = AsyncMock()
+    snmp_reading = _snmp()
+    snmp_reading.disks = {
+        "disk32": Disk(key="disk32", bay="Disk32", temperature=45, number=32),
+        "disk40": Disk(key="disk40", bay="Disk40", temperature=30, number=40),
+    }
+    snmp.async_fetch.return_value = snmp_reading
+    nas = AsustorNas(adm=adm, snmp=snmp)
+    await nas.async_update()
+
+    adm.async_fetch.side_effect = AsustorConnectionError("down")
+    data = await nas.async_update()
+    assert data.sources["disks"] is DataSource.SNMP
+    # Drive 32 keeps ADM's key and name with SNMP's reading; drive 40 is one
+    # ADM never reported, and drive 33 is missing from SNMP's answer.
+    assert list(data.disks) == ["m_2_1"]
+    disk = data.disks["m_2_1"]
+    assert (disk.key, disk.bay, disk.temperature) == ("m_2_1", "M.2-1", 45)
+    # SNMP's own reading is not changed.
+    assert snmp_reading.disks["disk32"].key == "disk32"
+
+
+async def test_fallback_waits_for_adm_to_name_items() -> None:
+    """Before ADM has answered once, SNMP adds no drives, volumes or ports.
+
+    It cannot tell which of ADM's items each is, and new keys would add
+    devices and entities that stay after ADM is back.
+    """
+    adm = AsyncMock()
+    adm.async_fetch.side_effect = AsustorConnectionError("down")
+    snmp = AsyncMock()
+    snmp_reading = _snmp()
+    snmp_reading.interfaces = {"0211": NetworkInterface(key="0211", name="eth0")}
+    snmp.async_fetch.return_value = snmp_reading
+    nas = AsustorNas(adm=adm, snmp=snmp)
+
+    data = await nas.async_update()
+    assert data.sources["system"] is DataSource.SNMP
+    assert data.resources.cpu_temperature == 48
+    assert (data.disks, data.volumes, data.interfaces) == ({}, {}, {})
+
+    # Once ADM has answered, SNMP may stand in for what ADM reported.
+    adm.async_fetch.side_effect = None
+    adm.async_fetch.return_value = _adm()
+    await nas.async_update()
+    adm.async_fetch.side_effect = AsustorConnectionError("down again")
+    data = await nas.async_update()
+    assert list(data.interfaces) == ["0211"]
+
+
+async def test_snmp_alone_shows_everything() -> None:
+    snmp = AsyncMock()
+    snmp.async_fetch.return_value = _snmp()
+    data = await AsustorNas(snmp=snmp).async_update()
+    assert list(data.disks) == ["m_2_slot_1"]
+    assert list(data.volumes) == ["volume1"]
+
+
 async def test_rates_use_the_sample_time() -> None:
     """M3: throughput must be measured between samples, not between merges."""
     snmp = AsyncMock()

@@ -104,6 +104,9 @@ class Disk:
     # An NVMe drive's own warning flags (spare low, too hot, wearing out,
     # read-only ...); 0 when it reports none.
     critical_warning: int | None = None
+    # ADM's own number for the drive ("did"). SNMP has no drive names like
+    # ADM's, only "Disk<number>", so this is how the two are matched.
+    number: int | None = None
 
     @property
     def smart_ok(self) -> bool | None:

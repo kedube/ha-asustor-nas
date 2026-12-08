@@ -1146,6 +1146,7 @@ def parse_disks(payload: Mapping[str, Any]) -> dict[str, Disk]:
             written_gb=_gigabytes(written, 1024**3),
             error=as_str(item.get("error")),
             bad_blocks=None if bad_block is None else bad_block.lower() == "error",
+            number=as_int(item.get("did")),
         )
     return disks
 

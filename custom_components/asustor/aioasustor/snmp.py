@@ -1,6 +1,7 @@
 """SNMP data source for an ASUSTOR NAS.
 
-The OIDs come from ASUSTOR's published MIB guide (NAS 271): the ASUSTOR
+The OIDs come from ASUSTOR's MIB files (ASUSTOR-SYSTEM-MIB, ASUSTOR-DISK-MIB
+and ASUSTOR-UPS-MIB, which ADM offers under Services > SNMP): the ASUSTOR
 enterprise tree is ``1.3.6.1.4.1.44738`` with groups for system (.1),
 hardware (.2), network (.3), disks (.4), volumes (.5) and UPS (.6). Network
 throughput and uptime come from the standard IF-MIB and HOST-RESOURCES-MIB,
@@ -19,6 +20,7 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from enum import StrEnum
 import logging
+import re
 from time import monotonic
 from typing import Any
 
@@ -51,10 +53,6 @@ OID_BIOS_VERSION = f"{ASUSTOR}.1.3.0"
 OID_UPGRADE_AVAILABLE = f"{ASUSTOR}.1.7.0"
 OID_MODEL = f"{ASUSTOR}.2.1.0"
 OID_CPU_MODEL = f"{ASUSTOR}.2.2.0"
-OID_CPU_TEMPERATURE = f"{ASUSTOR}.2.5.0"
-OID_SYSTEM_TEMPERATURE = f"{ASUSTOR}.2.6.0"
-OID_MEMORY_TOTAL = f"{ASUSTOR}.2.7.0"
-OID_MEMORY_FREE = f"{ASUSTOR}.2.8.0"
 OID_SYS_NAME = "1.3.6.1.2.1.1.5.0"
 OID_HR_UPTIME = "1.3.6.1.2.1.25.1.1.0"
 
@@ -65,10 +63,6 @@ SCALARS: tuple[str, ...] = (
     OID_UPGRADE_AVAILABLE,
     OID_MODEL,
     OID_CPU_MODEL,
-    OID_CPU_TEMPERATURE,
-    OID_SYSTEM_TEMPERATURE,
-    OID_MEMORY_TOTAL,
-    OID_MEMORY_FREE,
     OID_SYS_NAME,
     OID_HR_UPTIME,
 )
@@ -76,6 +70,8 @@ SCALARS: tuple[str, ...] = (
 # Table entries: walking one gives suffixes of (column, index).
 TABLE_CPU = f"{ASUSTOR}.2.3.1"
 TABLE_FAN = f"{ASUSTOR}.2.4.1"
+TABLE_TEMPERATURE = f"{ASUSTOR}.2.5.1"
+TABLE_MEMORY = f"{ASUSTOR}.2.6.1"
 TABLE_DISK = f"{ASUSTOR}.4.1.1"
 TABLE_VOLUME = f"{ASUSTOR}.5.1.1"
 TABLE_UPS = f"{ASUSTOR}.6.1.1"
@@ -105,12 +101,34 @@ _NO_SUCH_NAME = 2
 TABLES: dict[str, tuple[int, ...] | None] = {
     TABLE_CPU: None,
     TABLE_FAN: None,
+    TABLE_TEMPERATURE: None,
+    TABLE_MEMORY: None,
     TABLE_DISK: None,
     TABLE_VOLUME: None,
     TABLE_UPS: None,
     TABLE_IF: (IF_DESCR, IF_TYPE, IF_PHYS_ADDRESS, IF_OPER_STATUS),
     TABLE_IFX: (IFX_NAME, IFX_HC_IN_OCTETS, IFX_HC_OUT_OCTETS, IFX_HIGH_SPEED),
 }
+
+# Columns of the temperature and memory tables (one row each).
+TEMPERATURE_CPU = 2  # degrees Celsius
+TEMPERATURE_SYSTEM = 3
+MEMORY_TOTAL = 2  # MB
+MEMORY_FREE = 3
+
+# Columns of the UPS table.
+UPS_MANUFACTURER = 2
+UPS_MODEL = 3
+UPS_STATUS = 7  # NUT words: OL on line power, OB on battery
+UPS_RUNTIME = 8  # seconds
+UPS_CHARGE = 9  # percent
+
+# The MIB says disk and volume sizes are in gigabytes, but they are binary
+# gigabytes (GiB): a 4 TB drive reports 3726.
+GIB = 2**30
+
+# Current ADM calls each drive "Disk<number>", with ADM's own drive number.
+DRIVE_NUMBER = re.compile(r"disk\s*(\d+)", re.IGNORECASE)
 
 ETHERNET_IF_TYPES = {6, 161}  # ethernetCsmacd, ieee8023adLag (bonds)
 VIRTUAL_IF_PREFIXES = (
@@ -389,6 +407,31 @@ def _mac(value: Any) -> str | None:
     return ":".join(digits[i : i + 2] for i in range(0, 12, 2))
 
 
+def _lower(value: Any) -> str | None:
+    text = _str(value)
+    return text.lower() if text else None
+
+
+def _update_available(value: Any) -> bool | None:
+    """Read sysUpgradeAvailable; None when the text is not clear.
+
+    The MIB says Available or Unavailable, but ADM 5.1 answers with a
+    sentence instead, such as "The ADM is latest version".
+    """
+    text = (_str(value) or "").lower()
+    if "unavailable" in text or "latest" in text:
+        return False
+    if "available" in text or "new" in text:
+        return True
+    return None
+
+
+def _gigabytes(value: Any) -> float | None:
+    """Turn the MIB's binary gigabytes (GiB) into GB (10^9 bytes)."""
+    gib = _int(value)
+    return None if gib is None else round(gib * GIB / 1e9, 2)
+
+
 def _rows(table: Mapping[tuple[int, ...], Any]) -> dict[int, dict[int, Any]]:
     """Group (column, index) suffixes into {index: {column: value}}."""
     rows: dict[int, dict[int, Any]] = defaultdict(dict)
@@ -405,12 +448,15 @@ def parse_disks(table: Mapping[tuple[int, ...], Any]) -> dict[str, Disk]:
 
     ADM 5.1 added a S.M.A.R.T. status column at position 6, which pushes
     temperature and size one column to the right. A row with a column 8, or
-    a text value in column 6, means the newer layout.
+    a text value in column 6, means the newer layout. The drive's name is
+    "Disk<number>" with ADM's own drive number, which lets ``AsustorNas``
+    match it to ADM's name for the drive.
     """
     disks: dict[str, Disk] = {}
     for index, row in _rows(table).items():
         new_layout = 8 in row or isinstance(row.get(6), bytes | str)
         bay = _str(row.get(2)) or str(index)
+        number = DRIVE_NUMBER.fullmatch(bay)
         disk = Disk(
             key=disk_key(bay) or str(index),
             bay=bay,
@@ -419,7 +465,8 @@ def parse_disks(table: Mapping[tuple[int, ...], Any]) -> dict[str, Disk]:
             status=_str(row.get(5)),
             smart_status=as_known(row.get(6)) if new_layout else None,
             temperature=_int(row.get(7 if new_layout else 6)),
-            size_gb=_int(row.get(8 if new_layout else 7)),
+            size_gb=_gigabytes(row.get(8 if new_layout else 7)),
+            number=int(number.group(1)) if number else None,
         )
         disks[disk.key] = disk
     return disks
@@ -433,28 +480,40 @@ def parse_volumes(table: Mapping[tuple[int, ...], Any]) -> dict[str, Volume]:
         volume = Volume(
             key=volume_key(name) or str(index),
             name=name,
-            raid_level=_str(row.get(3)),
+            # Lower case, as ADM writes them: "raid6", "ext4" (SNMP: "EXT4").
+            raid_level=_lower(row.get(3)),
             status=_str(row.get(4)),
-            file_system=_str(row.get(5)),
-            total_gb=_int(row.get(6)),
-            free_gb=_int(row.get(7)),
+            file_system=_lower(row.get(5)),
+            total_gb=_gigabytes(row.get(6)),
+            free_gb=_gigabytes(row.get(7)),
         )
         volumes[volume.key] = volume
     return volumes
 
 
 def parse_ups(table: Mapping[tuple[int, ...], Any]) -> Ups | None:
-    """Parse the ASUSTOR UPS table; None when no UPS is connected."""
-    rows = _rows(table)
-    if not rows:
-        return None
-    row = next(iter(rows.values()))
-    return Ups(
-        manufacturer=_str(row.get(2)),
-        model=_str(row.get(3)),
-        runtime_seconds=_int(row.get(6)),
-        battery_charge=_int(row.get(7)),
-    )
+    """Parse the ASUSTOR UPS table; None when no UPS is connected.
+
+    With no UPS, ADM 5.1 still answers one row: the NAS's own USB hub, with
+    no manufacturer or model, zeros, and the status "OB" (on battery). So a
+    row only counts when it names a UPS and has an OL or OB status.
+    """
+    for row in _rows(table).values():
+        manufacturer = _str(row.get(UPS_MANUFACTURER))
+        model = _str(row.get(UPS_MODEL))
+        words = (_str(row.get(UPS_STATUS)) or "").upper().split()
+        if not (manufacturer or model) or not {"OB", "OL"} & set(words):
+            continue
+        on_battery = "OB" in words
+        return Ups(
+            manufacturer=manufacturer,
+            model=model,
+            battery_charge=_int(row.get(UPS_CHARGE)),
+            runtime_seconds=_int(row.get(UPS_RUNTIME)),
+            status="on_battery" if on_battery else "online",
+            on_battery=on_battery,
+        )
+    return None
 
 
 def parse_interfaces(
@@ -507,8 +566,10 @@ def parse_snapshot(snapshot: SnmpSnapshot, now: datetime | None = None) -> Sourc
     if (ticks := _int(scalars.get(OID_HR_UPTIME))) is not None:
         boot_time = now - timedelta(seconds=ticks / 100)
 
-    upgrade = _str(scalars.get(OID_UPGRADE_AVAILABLE))
-    memory_total = _int(scalars.get(OID_MEMORY_TOTAL))
+    # One-row tables; an empty dict when the NAS does not have them.
+    temperatures = next(iter(_rows(tables.get(TABLE_TEMPERATURE, {})).values()), {})
+    memory = next(iter(_rows(tables.get(TABLE_MEMORY, {})).values()), {})
+    memory_total = _int(memory.get(MEMORY_TOTAL))
 
     system = SystemInfo(
         serial=serial,
@@ -519,7 +580,7 @@ def parse_snapshot(snapshot: SnmpSnapshot, now: datetime | None = None) -> Sourc
         cpu_model=_str(scalars.get(OID_CPU_MODEL)),
         memory_total_mb=memory_total,
         boot_time=boot_time,
-        update_available=(upgrade.lower() == "available") if upgrade else None,
+        update_available=_update_available(scalars.get(OID_UPGRADE_AVAILABLE)),
     )
 
     cores = [
@@ -535,10 +596,10 @@ def parse_snapshot(snapshot: SnmpSnapshot, now: datetime | None = None) -> Sourc
     resources = Resources(
         cpu_usage=round(sum(cores) / len(cores), 1) if cores else None,
         cpu_core_usage=cores,
-        cpu_temperature=_int(scalars.get(OID_CPU_TEMPERATURE)),
-        system_temperature=_int(scalars.get(OID_SYSTEM_TEMPERATURE)),
+        cpu_temperature=_int(temperatures.get(TEMPERATURE_CPU)),
+        system_temperature=_int(temperatures.get(TEMPERATURE_SYSTEM)),
         memory_total_mb=memory_total,
-        memory_free_mb=_int(scalars.get(OID_MEMORY_FREE)),
+        memory_free_mb=_int(memory.get(MEMORY_FREE)),
         fans=fans,
     )
 
