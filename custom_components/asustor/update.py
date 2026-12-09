@@ -59,7 +59,17 @@ async def async_setup_entry(
     async_add_for_each(entry, async_add_entities, apps, _create_app)
 
 
-class AsustorFirmwareUpdate(AsustorEntity, UpdateEntity):
+class AsustorUpdateEntity(UpdateEntity):
+    """An update that shows its icon rather than the integration's logo."""
+
+    @property
+    @override
+    def entity_picture(self) -> str | None:
+        """None: what updates is ADM or an app, not this integration."""
+        return None
+
+
+class AsustorFirmwareUpdate(AsustorEntity, AsustorUpdateEntity):
     """ADM, the NAS's operating system."""
 
     _attr_supported_features = (
@@ -116,7 +126,7 @@ class AsustorFirmwareUpdate(AsustorEntity, UpdateEntity):
         await self.coordinator.async_request_refresh()
 
 
-class AsustorAppUpdate(AsustorItemEntity[App], UpdateEntity):
+class AsustorAppUpdate(AsustorItemEntity[App], AsustorUpdateEntity):
     """One App Central app."""
 
     _attr_supported_features = (

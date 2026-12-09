@@ -13,6 +13,7 @@ from pytest_homeassistant_custom_component.test_util.aiohttp import (
 )
 
 from custom_components.asustor.aioasustor import AsustorConnectionError
+from custom_components.asustor.const import DOMAIN
 from homeassistant.components.button import DOMAIN as BUTTON_DOMAIN, SERVICE_PRESS
 from homeassistant.components.homeassistant.exposed_entities import (
     async_should_expose,
@@ -29,6 +30,7 @@ from homeassistant.components.update import (
 )
 from homeassistant.const import (
     ATTR_ENTITY_ID,
+    ATTR_ENTITY_PICTURE,
     SERVICE_TURN_OFF,
     SERVICE_TURN_ON,
     STATE_OFF,
@@ -40,6 +42,7 @@ from homeassistant.const import (
 from homeassistant.core import HomeAssistant, State
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers.icon import async_get_icons
 from homeassistant.setup import async_setup_component
 from homeassistant.util import dt as dt_util
 from tests.integration.conftest import setup_entry
@@ -185,6 +188,21 @@ async def test_update_attributes(hass: HomeAssistant, loaded: MockConfigEntry) -
     assert docker.attributes[ATTR_INSTALLED_VERSION] == "26.1.0"
     assert docker.attributes[ATTR_LATEST_VERSION] == "27.0.1"
     assert docker.attributes[ATTR_RELEASE_SUMMARY] == "Fixed container restarts."
+
+
+@pytest.mark.parametrize(
+    "entity_id", ["update.nas_adm", "update.nas_docker_engine_update"]
+)
+async def test_update_shows_an_icon_not_the_logo(
+    hass: HomeAssistant, loaded: MockConfigEntry, entity_id: str
+) -> None:
+    current = hass.states.get(entity_id)
+    assert current is not None
+    assert ATTR_ENTITY_PICTURE not in current.attributes
+    entry = er.async_get(hass).async_get(entity_id)
+    assert entry is not None
+    icons = await async_get_icons(hass, "entity", [DOMAIN])
+    assert entry.translation_key in icons[DOMAIN][UPDATE_DOMAIN]
 
 
 async def test_firmware_without_a_known_latest_version(

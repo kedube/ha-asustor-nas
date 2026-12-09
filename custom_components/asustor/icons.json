@@ -179,7 +179,13 @@
     },
     "update": {
       "app_update": {
-        "default": "mdi:package-up"
+        "default": "mdi:package-up",
+        "state": {
+          "off": "mdi:package"
+        }
+      },
+      "firmware": {
+        "default": "mdi:nas"
       }
     }
   }
