@@ -29,6 +29,7 @@ import { badge, bar, fact, icon, levelBadge, usageLevel } from "../components/pa
 import "../components/chassis.ts";
 import {
   bayViews,
+  chassisDisplay,
   chassisLabels,
   diskCapacity,
   diskStateText,
@@ -85,6 +86,7 @@ export class OverviewPage extends PanelPage {
         .bays=${bayViews(this.hass, nas)}
         .leds=${ledView(nas)}
         .labels=${chassisLabels(this.hass)}
+        .display=${chassisDisplay(nas)}
         .model=${nas.system.model ?? ""}
         @bay-click=${(event: CustomEvent<{ key: string }>) =>
           this.go(`storage/${encodeURIComponent(event.detail.key)}`)}

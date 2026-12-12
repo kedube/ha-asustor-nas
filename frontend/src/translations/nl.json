@@ -47,6 +47,7 @@
   "led.network": "LAN",
   "chassis.label": "Schijfsleuven",
   "chassis.empty": "Geen schijven gemeld",
+  "chassis.vacant": "Leeg",
   "metric.cpu": "CPU",
   "metric.memory": "Geheugen",
   "metric.network": "Netwerk",

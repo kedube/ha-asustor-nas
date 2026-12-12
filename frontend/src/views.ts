@@ -1,7 +1,7 @@
 /** What the panel and card both show of a NAS, worked out once. */
 
 import type { HomeAssistant } from "./ha.ts";
-import type { BayView, LedView } from "./components/chassis.ts";
+import type { BayView, ChassisLabels, LedView } from "./components/chassis.ts";
 import { localize, type StringKey } from "./localize.ts";
 import { formatGigabytes, formatNumber, formatState, stateParts } from "./format.ts";
 import {
@@ -138,14 +138,24 @@ export function ledView(nas: Nas): LedView {
   };
 }
 
-export function chassisLabels(hass: HomeAssistant) {
+export function chassisLabels(hass: HomeAssistant): ChassisLabels {
   return {
     power: localize(hass, "led.power"),
     status: localize(hass, "led.status"),
     network: localize(hass, "led.network"),
     empty: localize(hass, "chassis.empty"),
+    vacant: localize(hass, "chassis.vacant"),
     bays: localize(hass, "chassis.label"),
   };
+}
+
+/**
+ * What the display of a NAS that has one shows, as ADM sets it by default:
+ * its host name and its address.
+ */
+export function chassisDisplay(nas: Nas): string[] {
+  const port = nas.interfaces.find((item) => item.link_up && item.ipv4) ?? nas.interfaces.find((item) => item.ipv4);
+  return [nas.system.hostname ?? nas.title, port?.ipv4 ?? ""].filter(Boolean);
 }
 
 /** The NAS's name, as the user named its device. */

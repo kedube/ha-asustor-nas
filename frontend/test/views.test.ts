@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { mainTemperature, TEMPERATURE_COLORS } from "../src/views.ts";
+import { chassisDisplay, mainTemperature, TEMPERATURE_COLORS } from "../src/views.ts";
 import type { Nas } from "../src/nas.ts";
 
 function nas(entities: Record<string, string>, system: number | null, cpu: number | null): Nas {
@@ -40,4 +40,16 @@ test("without entities, the readings decide", () => {
   assert.equal(mainTemperature(nas({}, 40, 50)).kind, "system_temperature");
   assert.equal(mainTemperature(nas({}, null, 50)).kind, "cpu_temperature");
   assert.equal(mainTemperature(nas({}, null, null)).raw, null);
+});
+
+test("the display shows the host name and the address of a connected port", () => {
+  const display = (hostname: string | null, ports: [boolean, string | null][]) =>
+    chassisDisplay({
+      title: "Studio NAS",
+      system: { hostname },
+      interfaces: ports.map(([link_up, ipv4]) => ({ link_up, ipv4 })),
+    } as unknown as Nas);
+  assert.deepEqual(display("studio-nas", [[false, "192.0.2.9"], [true, "192.0.2.50"]]), ["studio-nas", "192.0.2.50"]);
+  assert.deepEqual(display("studio-nas", [[false, "192.0.2.9"]]), ["studio-nas", "192.0.2.9"]);
+  assert.deepEqual(display(null, []), ["Studio NAS"]);
 });

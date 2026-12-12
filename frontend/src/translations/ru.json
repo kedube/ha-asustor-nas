@@ -47,6 +47,7 @@
   "led.network": "LAN",
   "chassis.label": "Отсеки для дисков",
   "chassis.empty": "Диски не найдены",
+  "chassis.vacant": "Пусто",
   "metric.cpu": "ЦП",
   "metric.memory": "Память",
   "metric.network": "Сеть",

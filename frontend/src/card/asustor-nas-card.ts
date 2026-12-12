@@ -23,7 +23,7 @@ import { shared, tokens } from "../styles.ts";
 import { bar, icon, levelBadge, usageLevel } from "../components/parts.ts";
 import "../components/chassis.ts";
 import "../components/chart.ts";
-import { bayViews, chassisLabels, issueText, ledView, mainTemperature, metricValue, nasName } from "../views.ts";
+import { bayViews, chassisDisplay, chassisLabels, issueText, ledView, mainTemperature, metricValue, nasName } from "../views.ts";
 import "./asustor-nas-card-editor.ts";
 
 export interface CardConfig {
@@ -223,6 +223,8 @@ export class AsustorNasCard extends LitElement {
               .bays=${bayViews(this.hass, nas)}
               .leds=${ledView(nas)}
               .labels=${chassisLabels(this.hass)}
+              .model=${nas.system.model ?? ""}
+              .display=${chassisDisplay(nas)}
               @bay-click=${(event: CustomEvent<{ key: string }>) => {
                 const disk = nas.disks.find((item) => item.key === event.detail.key);
                 this.open(`storage/${encodeURIComponent(event.detail.key)}`, disk?.entities.disk_status);

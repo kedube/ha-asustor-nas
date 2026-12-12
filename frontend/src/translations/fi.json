@@ -47,6 +47,7 @@
   "led.network": "LAN",
   "chassis.label": "Levypaikat",
   "chassis.empty": "Levyjä ei ilmoitettu",
+  "chassis.vacant": "Tyhjä",
   "metric.cpu": "CPU",
   "metric.memory": "Muisti",
   "metric.network": "Verkko",

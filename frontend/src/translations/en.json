@@ -47,6 +47,7 @@
   "led.network": "LAN",
   "chassis.label": "Drive bays",
   "chassis.empty": "No drives reported",
+  "chassis.vacant": "Empty",
   "metric.cpu": "CPU",
   "metric.memory": "Memory",
   "metric.network": "Network",

@@ -1,4 +1,4 @@
-import{$ as z,$a as zt,A as et,Aa as P,B as ke,Ba as wt,C as tt,D as he,E as st,F as ue,Fa as w,G as X,Ga as _t,H as Te,Ha as kt,I as at,Ia as Ne,J as it,Ja as j,K as rt,Ka as q,L as nt,La as Tt,M as ze,Ma as G,N as ot,Na as l,O as lt,Oa as $,P as O,Pa as se,Q as ct,Qa as A,R as pt,Ra as ae,S as dt,Sa as d,Ta as S,U as T,Ua as v,V as ht,Va as $e,W as me,Wa as ye,X as ut,Xa as Le,Y as ve,Ya as ie,Z as mt,Za as re,_ as vt,_a as we,a as g,aa as fe,ab as F,b as i,ba as Q,bb as W,c as Ke,ca as ft,cb as Y,d as je,da as gt,db as C,e as p,ea as Se,eb as R,f as B,fa as ge,g as M,ga as bt,h as J,ha as Re,i as qe,ia as K,j as ne,ja as Z,k as Ge,ka as xt,l as oe,la as b,m as Fe,ma as y,n as L,na as ee,o as We,oa as be,p as Ye,q as le,qa as xe,r as ce,ra as I,s as Je,sa as Ce,t as _e,ta as V,u as Xe,ua as _,v as U,va as $t,w as Qe,wa as x,x as Ze,xa as te,y as pe,ya as yt,z as de,za as Ee}from"./chunks/chunk-I7NSVFXJ.js";var Rt=Symbol.for(""),Vt=h=>{if(h?.r===Rt)return h?._$litStatic$},Ct=h=>({_$litStatic$:h,r:Rt});var St=new Map,Ie=h=>(s,...e)=>{let t=e.length,r,a,n=[],o=[],c,u=0,m=!1;for(;u<t;){for(c=s[u];u<t&&(a=e[u],(r=Vt(a))!==void 0);)c+=r+s[++u],m=!0;u!==t&&o.push(a),n.push(c),u++}if(u===t&&n.push(s[t]),m){let k=n.join("$$lit$$");(s=St.get(k))===void 0&&(n.raw=n,St.set(k,s=n)),e=o}return h(s,...e)},Et=Ie(i),Gt=Ie(Ke),Ft=Ie(je);var Pe=class extends B{static{this.properties={options:{attribute:!1}}}ask(s){return this.options=s,new Promise(e=>{this.resolve=e,this.updateComplete.then(()=>{this.renderRoot.querySelector("dialog")?.showModal(),this.renderRoot.querySelector(".cancel")?.focus()})})}close(s){this.renderRoot.querySelector("dialog")?.close(),this.resolve?.(s),this.resolve=void 0}render(){let s=this.options;return s?i`<dialog
+import{$ as z,$a as St,A as tt,Aa as P,B as Te,Ba as _t,C as st,D as ue,E as at,F as me,Fa as w,G as Q,Ga as kt,H as ze,Ha as Tt,I as it,Ia as Le,J as rt,Ja as j,K as nt,Ka as q,L as ot,La as zt,M as Se,Ma as G,N as lt,Na as l,O as ct,Oa as $,P as O,Pa as ae,Q as pt,Qa as A,R as dt,Ra as ie,S as ht,Sa as d,Ta as S,U as T,Ua as v,V as ut,Va as ye,W as ve,Wa as we,X as mt,Xa as Ie,Y as fe,Ya as re,Z as vt,Za as ne,_ as ft,_a as _e,a as g,aa as ge,ab as F,b as i,ba as Z,bb as W,c as je,ca as gt,cb as Y,d as qe,da as bt,db as J,e as p,ea as Re,eb as C,f as B,fa as be,fb as R,g as D,ga as xt,h as X,ha as Ce,i as Ge,ia as K,j as oe,ja as ee,k as Fe,ka as $t,l as le,la as b,m as We,ma as y,n as L,na as te,o as Ye,oa as xe,p as Je,q as ce,qa as $e,r as pe,ra as I,s as Xe,sa as Ee,t as ke,ta as M,u as Qe,ua as _,v as U,va as yt,w as Ze,wa as x,x as et,xa as se,y as de,ya as wt,z as he,za as Ne}from"./chunks/chunk-PMIOLGFX.js";var Ct=Symbol.for(""),Vt=h=>{if(h?.r===Ct)return h?._$litStatic$},Et=h=>({_$litStatic$:h,r:Ct});var Rt=new Map,Pe=h=>(s,...e)=>{let t=e.length,r,a,n=[],o=[],c,u=0,m=!1;for(;u<t;){for(c=s[u];u<t&&(a=e[u],(r=Vt(a))!==void 0);)c+=r+s[++u],m=!0;u!==t&&o.push(a),n.push(c),u++}if(u===t&&n.push(s[t]),m){let k=n.join("$$lit$$");(s=Rt.get(k))===void 0&&(n.raw=n,Rt.set(k,s=n)),e=o}return h(s,...e)},Nt=Pe(i),Ft=Pe(je),Wt=Pe(qe);var Ae=class extends B{static{this.properties={options:{attribute:!1}}}ask(s){return this.options=s,new Promise(e=>{this.resolve=e,this.updateComplete.then(()=>{this.renderRoot.querySelector("dialog")?.showModal(),this.renderRoot.querySelector(".cancel")?.focus()})})}close(s){this.renderRoot.querySelector("dialog")?.close(),this.resolve?.(s),this.resolve=void 0}render(){let s=this.options;return s?i`<dialog
       aria-labelledby="title"
       aria-describedby="text"
       @cancel=${e=>{e.preventDefault(),this.close(!1)}}
@@ -51,7 +51,7 @@ import{$ as z,$a as zt,A as et,Aa as P,B as ke,Ba as wt,C as tt,D as he,E as st,
         gap: 8px;
         margin-top: 24px;
       }
-    `]}};customElements.get("asustor-confirm")||customElements.define("asustor-confirm",Pe);async function Nt(h,s){let e=h.shadowRoot??h,t=e.querySelector("asustor-confirm");return t||(t=document.createElement("asustor-confirm"),e.appendChild(t)),t.ask(s)}var f=class extends B{constructor(){super();this.watched=[];this.narrow=!1,this.base=""}static{this.properties={hass:{attribute:!1},nas:{attribute:!1},history:{attribute:!1},version:{type:Number},narrow:{type:Boolean,reflect:!0},base:{},sub:{}}}willUpdate(e){e.has("nas")&&(this.watched=be(this.nas))}shouldUpdate(e){if(e.size===1&&e.has("hass")){let t=e.get("hass");return ve(t,this.hass,this.watched)}return!0}t(e,t){return w(this.hass,e,t)}href(e){return`${this.base}/${e}`}go(e){T(this.href(e))}moreInfo(e){e&&ht(this,e)}async call(e,t,r,a={}){try{return await this.hass.callService(e,t,a,{entity_id:r}),!0}catch(n){let o=n?.message??String(n);return me(this,this.t("action.failed",{error:o})),!1}}confirm(e){return Nt(this,{cancel:this.t("action.cancel"),...e})}static{this.styles=[j,q,Tt,g`
+    `]}};customElements.get("asustor-confirm")||customElements.define("asustor-confirm",Ae);async function Lt(h,s){let e=h.shadowRoot??h,t=e.querySelector("asustor-confirm");return t||(t=document.createElement("asustor-confirm"),e.appendChild(t)),t.ask(s)}var f=class extends B{constructor(){super();this.watched=[];this.narrow=!1,this.base=""}static{this.properties={hass:{attribute:!1},nas:{attribute:!1},history:{attribute:!1},version:{type:Number},narrow:{type:Boolean,reflect:!0},base:{},sub:{}}}willUpdate(e){e.has("nas")&&(this.watched=xe(this.nas))}shouldUpdate(e){if(e.size===1&&e.has("hass")){let t=e.get("hass");return fe(t,this.hass,this.watched)}return!0}t(e,t){return w(this.hass,e,t)}href(e){return`${this.base}/${e}`}go(e){T(this.href(e))}moreInfo(e){e&&ut(this,e)}async call(e,t,r,a={}){try{return await this.hass.callService(e,t,a,{entity_id:r}),!0}catch(n){let o=n?.message??String(n);return ve(this,this.t("action.failed",{error:o})),!1}}confirm(e){return Lt(this,{cancel:this.t("action.cancel"),...e})}static{this.styles=[j,q,zt,g`
       :host {
         display: block;
       }
@@ -69,7 +69,7 @@ import{$ as z,$a as zt,A as et,Aa as P,B as ke,Ba as wt,C as tt,D as he,E as st,
       :host([narrow]) .two {
         grid-template-columns: 1fr;
       }
-    `]}};function Lt(h,s){let e=s.unit??s.values[0]?.unit??"";return i`<section class="card tile ${s.wide?"wide":""}">
+    `]}};function It(h,s){let e=s.unit??s.values[0]?.unit??"";return i`<section class="card tile ${s.wide?"wide":""}">
     <div class="tile-head">
       <span class="tile-icon">${l(s.icon)}</span>
       <span class="tile-label">${s.label}</span>
@@ -93,7 +93,7 @@ import{$ as z,$a as zt,A as et,Aa as P,B as ke,Ba as wt,C as tt,D as he,E as st,
       .formatTime=${t=>P(t,h)}
     ></asustor-chart>
     ${s.footer?i`<div class="tile-foot muted ellipsis">${s.footer}</div>`:p}
-  </section>`}function E(h,s,e,t){return{points:h.points(s,36e5),color:e,label:t}}function It(h,s){let e=b(h,s);return y(e)?wt(h,e):void 0}var Pt=g`
+  </section>`}function E(h,s,e,t){return{points:h.points(s,36e5),color:e,label:t}}function Pt(h,s){let e=b(h,s);return y(e)?_t(h,e):void 0}var At=g`
   .tiles {
     display: grid;
     gap: var(--nas-gap);
@@ -161,48 +161,49 @@ import{$ as z,$a as zt,A as et,Aa as P,B as ke,Ba as wt,C as tt,D as he,E as st,
   .tile-foot {
     font-size: 12px;
   }
-`;var Ae=class extends f{render(){let s=this.nas,e=this.mainPort();return this.history.request(this.hass,[s.entities.cpu_usage,s.entities.memory_usage,Le(s).entityId,e?.entities.network_download,e?.entities.network_upload],36e5),i`<div class="page">
+`;var De=class extends f{render(){let s=this.nas,e=this.mainPort();return this.history.request(this.hass,[s.entities.cpu_usage,s.entities.memory_usage,Ie(s).entityId,e?.entities.network_download,e?.entities.network_upload],36e5),i`<div class="page">
       ${s.online?p:i`<div class="banner" data-level="error">
-        ${l(J)}<span>${this.t("nas.offline")}</span>
+        ${l(X)}<span>${this.t("nas.offline")}</span>
       </div>`}
       ${this.hero(s)}
       <div class="tiles">${this.tiles(s)}</div>
       <div class="grid" style="--grid-min: 320px">
         ${this.volumes(s)} ${this.drives(s)} ${this.health(s)}
       </div>
-    </div>`}mainPort(){let s=this.nas.interfaces;return s.find(e=>e.link_up)??s[0]}hero(s){let e=ge(s),t=xe(s.system.boot_time),r=Se(s).filter(a=>a.level!=="info").length;return i`<section class="card hero">
+    </div>`}mainPort(){let s=this.nas.interfaces;return s.find(e=>e.link_up)??s[0]}hero(s){let e=be(s),t=$e(s.system.boot_time),r=Re(s).filter(a=>a.level!=="info").length;return i`<section class="card hero">
       <asustor-chassis
         ?compact=${this.narrow}
         .bays=${F(this.hass,s)}
         .leds=${W(s)}
         .labels=${Y(this.hass)}
+        .display=${J(s)}
         .model=${s.system.model??""}
         @bay-click=${a=>this.go(`storage/${encodeURIComponent(a.detail.key)}`)}
       ></asustor-chassis>
       <div class="identity">
         <div class="name-row">
           <h2>${C(this.hass,s)}</h2>
-          ${s.online?se(this.hass,e):se(this.hass,"error")}
+          ${s.online?ae(this.hass,e):ae(this.hass,"error")}
         </div>
         <div class="muted">
           ${[s.system.model,s.system.adm_version&&`ADM ${s.system.adm_version}`].filter(Boolean).join(" · ")}
         </div>
         <p class="summary" data-level=${r?e:"ok"}>
-          ${l(r?M:ze)}
+          ${l(r?D:Se)}
           <span>
             ${r?this.t("nas.status.issues",{count:r}):this.t("nas.status.ok")}
           </span>
         </p>
         <dl class="facts">
-          ${d(this.t("about.uptime"),t===void 0?void 0:te(t,this.hass.locale))}
+          ${d(this.t("about.uptime"),t===void 0?void 0:se(t,this.hass.locale))}
           ${d(this.t("about.cpu"),s.system.cpu_model)}
-          ${d(this.t("about.memory"),s.system.memory_total_mb||s.resources.memory_total_mb?V(s.system.memory_total_mb||s.resources.memory_total_mb||0,this.hass.locale):void 0)}
+          ${d(this.t("about.memory"),s.system.memory_total_mb||s.resources.memory_total_mb?M(s.system.memory_total_mb||s.resources.memory_total_mb||0,this.hass.locale):void 0)}
           ${d(this.t("about.serial"),i`<span class="mono">${s.system.serial}</span>`)}
         </dl>
       </div>
-    </section>`}tiles(s){let e=this.hass,t=s.entities,r=s.cores.length,a=s.resources.memory_total_mb,n=s.resources.memory_free_mb,o=Le(s),c=o.kind==="system_temperature"?It(e,t.cpu_temperature):void 0,u=this.mainPort(),m=[{label:this.t("metric.cpu"),icon:le,values:[R(e,t.cpu_usage,s.resources.cpu_usage,"%")],series:[E(this.history,t.cpu_usage,"var(--nas-rx)")],min:0,max:100,footer:r?this.t("metric.cores",{count:r}):s.system.cpu_model??void 0},{label:this.t("metric.memory"),icon:he,values:[R(e,t.memory_usage,s.resources.memory_used_percent,"%")],series:[E(this.history,t.memory_usage,"var(--nas-rx)")],min:0,max:100,footer:a&&n!=null?this.t("metric.memory_of",{used:V(a-n,e.locale),total:V(a,e.locale)}):void 0}];if(u){let N=R(e,u.entities.network_download,u.rx_rate,"B/s"),Mt=R(e,u.entities.network_upload,u.tx_rate,"B/s");m.push({label:this.t("metric.network"),icon:de,values:[{...N,label:"↓",color:"var(--nas-rx)"},{...Mt,label:"↑",color:"var(--nas-tx)"}],series:[E(this.history,u.entities.network_download,"var(--nas-rx)",this.t("metric.download")),E(this.history,u.entities.network_upload,"var(--nas-tx)",this.t("metric.upload"))],min:0,unit:N.unit,footer:u.name,wide:!0})}(o.entityId||o.raw!=null)&&m.push({label:this.t("metric.temperature"),icon:O,values:[R(e,o.entityId,o.raw,"°C")],series:[E(this.history,o.entityId,o.color)],minSpan:10,footer:c?this.t("metric.cpu_temp",{value:c}):void 0});let k=m.filter(N=>!N.wide);return k.length%2&&(k[k.length-1].wide=!0),m.map(N=>Lt(e,N))}volumes(s){return i`<section class="card">
+    </section>`}tiles(s){let e=this.hass,t=s.entities,r=s.cores.length,a=s.resources.memory_total_mb,n=s.resources.memory_free_mb,o=Ie(s),c=o.kind==="system_temperature"?Pt(e,t.cpu_temperature):void 0,u=this.mainPort(),m=[{label:this.t("metric.cpu"),icon:ce,values:[R(e,t.cpu_usage,s.resources.cpu_usage,"%")],series:[E(this.history,t.cpu_usage,"var(--nas-rx)")],min:0,max:100,footer:r?this.t("metric.cores",{count:r}):s.system.cpu_model??void 0},{label:this.t("metric.memory"),icon:ue,values:[R(e,t.memory_usage,s.resources.memory_used_percent,"%")],series:[E(this.history,t.memory_usage,"var(--nas-rx)")],min:0,max:100,footer:a&&n!=null?this.t("metric.memory_of",{used:M(a-n,e.locale),total:M(a,e.locale)}):void 0}];if(u){let N=R(e,u.entities.network_download,u.rx_rate,"B/s"),Mt=R(e,u.entities.network_upload,u.tx_rate,"B/s");m.push({label:this.t("metric.network"),icon:he,values:[{...N,label:"↓",color:"var(--nas-rx)"},{...Mt,label:"↑",color:"var(--nas-tx)"}],series:[E(this.history,u.entities.network_download,"var(--nas-rx)",this.t("metric.download")),E(this.history,u.entities.network_upload,"var(--nas-tx)",this.t("metric.upload"))],min:0,unit:N.unit,footer:u.name,wide:!0})}(o.entityId||o.raw!=null)&&m.push({label:this.t("metric.temperature"),icon:O,values:[R(e,o.entityId,o.raw,"°C")],series:[E(this.history,o.entityId,o.color)],minSpan:10,footer:c?this.t("metric.cpu_temp",{value:c}):void 0});let k=m.filter(N=>!N.wide);return k.length%2&&(k[k.length-1].wide=!0),m.map(N=>It(e,N))}volumes(s){return i`<section class="card">
       <div class="card-header">
-        <span class="icon-tile">${l(ce)}</span>
+        <span class="icon-tile">${l(pe)}</span>
         <h3>${this.t("storage.volumes")}</h3>
         <a class="link" href=${this.href("storage")}>${this.t("action.details")}</a>
       </div>
@@ -211,7 +212,7 @@ import{$ as z,$a as zt,A as et,Aa as P,B as ke,Ba as wt,C as tt,D as he,E as st,
                 <span class="volume-name">${e.name}</span>
                 ${e.raid_level?i`<span class="chip">${e.raid_level}</span>`:p}
                 <span class="grow"></span>
-                ${$(Q(e),v(this.hass,e.entities.volume_status,e.status??S(this.hass,Q(e))))}
+                ${$(Z(e),v(this.hass,e.entities.volume_status,e.status??S(this.hass,Z(e))))}
               </div>
               ${A(t,e.name,G(t))}
               <div class="volume-foot muted num">
@@ -234,24 +235,24 @@ import{$ as z,$a as zt,A as et,Aa as P,B as ke,Ba as wt,C as tt,D as he,E as st,
             >
               <span class="led" data-level=${t}></span>
               <span class="drive-bay ellipsis">${e.bay}</span>
-              <span class="drive-size muted num">${re(this.hass,e)??""}</span>
-              <span class="drive-temp num">${ie(this.hass,e)??""}</span>
-              <span class="drive-state" data-level=${t}>${we(this.hass,e)}</span>
+              <span class="drive-size muted num">${ne(this.hass,e)??""}</span>
+              <span class="drive-temp num">${re(this.hass,e)??""}</span>
+              <span class="drive-state" data-level=${t}>${_e(this.hass,e)}</span>
               ${l(L)}
             </a>`}):i`<div class="empty">${this.t("chassis.empty")}</div>`}
-    </section>`}health(s){let e=Se(s);return i`<section class="card">
+    </section>`}health(s){let e=Re(s);return i`<section class="card">
       <div class="card-header">
-        <span class="icon-tile">${l(ze)}</span>
+        <span class="icon-tile">${l(Se)}</span>
         <h3>${this.t("overview.health")}</h3>
       </div>
       ${e.length?e.map(t=>this.issue(t)):i`<div class="all-good">
-            ${l(oe)}<span>${this.t("issue.none")}</span>
+            ${l(le)}<span>${this.t("issue.none")}</span>
           </div>`}
-    </section>`}issue(s){let e=s.level==="info"?Ze:s.level==="error"?J:M;return i`<a class="row issue" href=${this.href(s.page)} data-level=${s.level}>
+    </section>`}issue(s){let e=s.level==="info"?et:s.level==="error"?X:D;return i`<a class="row issue" href=${this.href(s.page)} data-level=${s.level}>
       ${l(e)}
-      <span class="grow">${zt(this.hass,s)}</span>
+      <span class="grow">${St(this.hass,s)}</span>
       ${l(L)}
-    </a>`}static{this.styles=[f.styles,Pt,g`
+    </a>`}static{this.styles=[f.styles,At,g`
       /* The NAS as wide as its drives need; its details beside it, or
          below when there is no room. */
       .hero {
@@ -382,7 +383,7 @@ import{$ as z,$a as zt,A as et,Aa as P,B as ke,Ba as wt,C as tt,D as he,E as st,
       .all-good asustor-icon {
         color: var(--nas-ok);
       }
-    `]}};customElements.get("asustor-page-overview")||customElements.define("asustor-page-overview",Ae);var Me=class extends f{render(){let s=this.nas;return i`<div class="page">
+    `]}};customElements.get("asustor-page-overview")||customElements.define("asustor-page-overview",De);var Me=class extends f{render(){let s=this.nas;return i`<div class="page">
       <div class="section-title">${this.t("storage.volumes")}</div>
       ${s.volumes.length?i`<div class="grid" style="--grid-min: 340px">
             ${s.volumes.map(e=>this.volume(e))}
@@ -394,14 +395,15 @@ import{$ as z,$a as zt,A as et,Aa as P,B as ke,Ba as wt,C as tt,D as he,E as st,
           .bays=${F(this.hass,s)}
           .leds=${W(s)}
           .labels=${Y(this.hass)}
+          .display=${J(s)}
           .model=${s.system.model??""}
           @bay-click=${e=>this.go(`storage/${encodeURIComponent(e.detail.key)}`)}
         ></asustor-chassis>
         ${s.disks.length?this.table(K(s.disks)):p}
       </section>
-    </div>`}volume(s){let e=s.used_percent,t=Q(s),r=this.hass.locale,a=s.entities,n=s.sync_progress!=null&&t==="busy",o=v(this.hass,a.volume_status,s.status??S(this.hass,t));return i`<section class="card volume">
+    </div>`}volume(s){let e=s.used_percent,t=Z(s),r=this.hass.locale,a=s.entities,n=s.sync_progress!=null&&t==="busy",o=v(this.hass,a.volume_status,s.status??S(this.hass,t));return i`<section class="card volume">
       <div class="card-header">
-        <span class="icon-tile">${l(ce)}</span>
+        <span class="icon-tile">${l(pe)}</span>
         <h3>${s.name}</h3>
         <button class="badge-btn" @click=${()=>this.moreInfo(a.volume_status)}>
           ${$(t,o)}
@@ -439,9 +441,9 @@ import{$ as z,$a as zt,A as et,Aa as P,B as ke,Ba as wt,C as tt,D as he,E as st,
             <span class="led" data-level=${t}></span>
             <span class="list-main">
               <span class="strong">${e.bay}</span>
-              <span class="muted ellipsis">${[e.model,re(this.hass,e)].filter(Boolean).join(" · ")}</span>
+              <span class="muted ellipsis">${[e.model,ne(this.hass,e)].filter(Boolean).join(" · ")}</span>
             </span>
-            ${t==="ok"?i`<span class="num">${ie(this.hass,e)??""}</span>`:i`<span class="state small" data-level=${t}>${we(this.hass,e)}</span>`}
+            ${t==="ok"?i`<span class="num">${re(this.hass,e)??""}</span>`:i`<span class="state small" data-level=${t}>${_e(this.hass,e)}</span>`}
             ${l(L)}
           </a>`})}
       </div>`:i`<table>
@@ -469,10 +471,10 @@ import{$ as z,$a as zt,A as et,Aa as P,B as ke,Ba as wt,C as tt,D as he,E as st,
             </td>
             <td class="ellipsis model">${e.model??"—"}</td>
             <td class="muted">${e.kind??"—"}</td>
+            <td class="end num">${ne(this.hass,e)??"—"}</td>
             <td class="end num">${re(this.hass,e)??"—"}</td>
-            <td class="end num">${ie(this.hass,e)??"—"}</td>
             <td>
-              <span class="state" data-level=${Dt(e,t)}>
+              <span class="state" data-level=${Ht(e,t)}>
                 ${v(this.hass,r.disk_status,e.status??S(this.hass,t))}
               </span>
             </td>
@@ -616,17 +618,17 @@ import{$ as z,$a as zt,A as et,Aa as P,B as ke,Ba as wt,C as tt,D as he,E as st,
       .row {
         --icon-size: 20px;
       }
-    `]}};function Dt(h,s){return fe(h.status)?"error":s==="busy"||s==="ok"?s:h.status?"ok":""}customElements.get("asustor-page-storage")||customElements.define("asustor-page-storage",Me);var Ve=class extends f{constructor(){super(...arguments);this.toDevice=e=>{e.metaKey||e.ctrlKey||e.shiftKey||(e.preventDefault(),T(e.currentTarget.pathname))}}get disk(){return this.nas.disks.find(e=>e.key===this.sub)}render(){let e=this.disk,t=i`<a class="back" href=${this.href("storage")}>
-      ${l(Fe)}${this.t("drive.back")}
+    `]}};function Ht(h,s){return ge(h.status)?"error":s==="busy"||s==="ok"?s:h.status?"ok":""}customElements.get("asustor-page-storage")||customElements.define("asustor-page-storage",Me);var Ve=class extends f{constructor(){super(...arguments);this.toDevice=e=>{e.metaKey||e.ctrlKey||e.shiftKey||(e.preventDefault(),T(e.currentTarget.pathname))}}get disk(){return this.nas.disks.find(e=>e.key===this.sub)}render(){let e=this.disk,t=i`<a class="back" href=${this.href("storage")}>
+      ${l(We)}${this.t("drive.back")}
     </a>`;if(!e)return i`<div class="page">${t}<div class="card empty">${this.t("drive.not_found")}</div></div>`;this.history.request(this.hass,[e.entities.disk_temperature],864e5);let r=z(e),a=e.device_id?this.hass.devices[e.device_id]:void 0,n=a?.manufacturer&&!e.model?.toLowerCase().startsWith(a.manufacturer.toLowerCase())?a.manufacturer:void 0;return i`<div class="page">
       ${t}
       <section class="card head">
         <div class="head-main">
-          <span class="icon-tile big-tile">${l(Re(e)?Je:U)}</span>
+          <span class="icon-tile big-tile">${l(Ce(e)?Xe:U)}</span>
           <div class="titles">
             <div class="title-row">
               <h2>${e.bay}</h2>
-              ${se(this.hass,r)}
+              ${ae(this.hass,r)}
             </div>
             <div class="muted">
               ${[n,e.model,_(e.size_gb,this.hass.locale)].filter(Boolean).join(" · ")}
@@ -638,6 +640,8 @@ import{$ as z,$a as zt,A as et,Aa as P,B as ke,Ba as wt,C as tt,D as he,E as st,
           .bays=${F(this.hass,this.nas)}
           .leds=${W(this.nas)}
           .labels=${Y(this.hass)}
+          .model=${this.nas.system.model??""}
+          .display=${J(this.nas)}
           .selected=${e.key}
           @bay-click=${o=>this.go(`storage/${encodeURIComponent(o.detail.key)}`)}
         ></asustor-chassis>
@@ -646,9 +650,9 @@ import{$ as z,$a as zt,A as et,Aa as P,B as ke,Ba as wt,C as tt,D as he,E as st,
         <div class="stack">${this.health(e)} ${this.temperature(e)}</div>
         <div class="stack">${this.endurance(e)} ${this.info(e)} ${this.entities(e)}</div>
       </div>
-    </div>`}yesNo(e){if(e!=null)return this.t(e?"drive.yes":"drive.no")}verdict(e){let t=z(e),r;if(fe(e.status))r=this.t("drive.summary.bad",{state:v(this.hass,e.entities.disk_status,e.status)});else if(e.problem&&e.smart_ok===!1)r=this.t("drive.summary.smart",{state:v(this.hass,e.entities.disk_smart_status,e.smart_status)});else if(e.problem)r=this.t("drive.summary.problem");else if(t==="ok")r=this.t("drive.summary.ok");else return i``;return i`<p class="verdict" data-level=${t}>${l(t==="error"?J:t==="warning"?M:oe)}<span>${r}</span></p>`}health(e){let t=e.entities,r=xt(e.critical_warning),a=e.error&&e.error.trim().toLowerCase()!=="none"?e.error:null;return i`<section class="card">
+    </div>`}yesNo(e){if(e!=null)return this.t(e?"drive.yes":"drive.no")}verdict(e){let t=z(e),r;if(ge(e.status))r=this.t("drive.summary.bad",{state:v(this.hass,e.entities.disk_status,e.status)});else if(e.problem&&e.smart_ok===!1)r=this.t("drive.summary.smart",{state:v(this.hass,e.entities.disk_smart_status,e.smart_status)});else if(e.problem)r=this.t("drive.summary.problem");else if(t==="ok")r=this.t("drive.summary.ok");else return i``;return i`<p class="verdict" data-level=${t}>${l(t==="error"?X:t==="warning"?D:le)}<span>${r}</span></p>`}health(e){let t=e.entities,r=$t(e.critical_warning),a=e.error&&e.error.trim().toLowerCase()!=="none"?e.error:null;return i`<section class="card">
       <div class="card-header">
-        <span class="icon-tile">${l(Qe)}</span>
+        <span class="icon-tile">${l(Ze)}</span>
         <h3>${this.t("drive.health")}</h3>
       </div>
       ${this.verdict(e)}
@@ -659,7 +663,7 @@ import{$ as z,$a as zt,A as et,Aa as P,B as ke,Ba as wt,C as tt,D as he,E as st,
         ${d(this.t("drive.error"),a??(e.error==null?void 0:this.t("drive.none")))}
         ${e.critical_warning==null?p:d(this.t("drive.nvme"),r.length?i`${r.map(n=>i`<div class="warn">${this.t(`drive.nvme.${n}`)}</div>`)}`:this.t("drive.none"))}
       </dl>
-    </section>`}stateLink(e,t){let r=v(this.hass,e,t);return!e||!this.hass.states[e]?r:i`<button class="state-link" @click=${()=>this.moreInfo(e)}>${r}</button>`}temperature(e){let t=e.entities.disk_temperature,a=b(this.hass,t)?.attributes.unit_of_measurement??"°C",n=this.history.points(t,864e5),o=vt(n),c=m=>`${I(m,this.hass.locale,{maximumFractionDigits:1})} ${a}`,u=$e(this.hass,t,e.temperature);return i`<section class="card">
+    </section>`}stateLink(e,t){let r=v(this.hass,e,t);return!e||!this.hass.states[e]?r:i`<button class="state-link" @click=${()=>this.moreInfo(e)}>${r}</button>`}temperature(e){let t=e.entities.disk_temperature,a=b(this.hass,t)?.attributes.unit_of_measurement??"°C",n=this.history.points(t,864e5),o=ft(n),c=m=>`${I(m,this.hass.locale,{maximumFractionDigits:1})} ${a}`,u=ye(this.hass,t,e.temperature);return i`<section class="card">
       <div class="card-header">
         <span class="icon-tile">${l(O)}</span>
         <h3>${this.t("drive.temperature")}</h3>
@@ -679,11 +683,11 @@ import{$ as z,$a as zt,A as et,Aa as P,B as ke,Ba as wt,C as tt,D as he,E as st,
           </div>`:p}
     </section>`}endurance(e){let t=e.entities,r=b(this.hass,t.disk_life_left),a=y(r)?Number(r.state):e.life_left;if(a==null&&e.written_gb==null)return p;let n=a==null?"unknown":a<=10?"warning":"ok";return i`<section class="card">
       <div class="card-header">
-        <span class="icon-tile">${l(ot)}</span>
+        <span class="icon-tile">${l(lt)}</span>
         <h3>${this.t("drive.endurance")}</h3>
       </div>
       <div class="endurance">
-        ${a==null?p:ae(a,this.t("drive.life_left"),x(a,this.hass.locale),n)}
+        ${a==null?p:ie(a,this.t("drive.life_left"),x(a,this.hass.locale),n)}
         <dl class="facts">
           ${d(this.t("drive.life_left"),a==null?void 0:this.stateLink(t.disk_life_left,x(a,this.hass.locale)))}
           ${d(this.t("drive.written"),e.written_gb==null&&!t.disk_written?void 0:this.stateLink(t.disk_written,_(e.written_gb,this.hass.locale)))}
@@ -691,7 +695,7 @@ import{$ as z,$a as zt,A as et,Aa as P,B as ke,Ba as wt,C as tt,D as he,E as st,
       </div>
     </section>`}info(e){let t=e.device_id?this.hass.devices[e.device_id]:void 0;return i`<section class="card">
       <div class="card-header">
-        <span class="icon-tile">${l(pe)}</span>
+        <span class="icon-tile">${l(de)}</span>
         <h3>${this.t("drive.info")}</h3>
       </div>
       <dl class="facts">
@@ -699,7 +703,7 @@ import{$ as z,$a as zt,A as et,Aa as P,B as ke,Ba as wt,C as tt,D as he,E as st,
         ${d(this.t("drive.manufacturer"),t?.manufacturer)}
         ${d(this.t("drive.serial"),e.serial?i`<span class="mono">${e.serial}</span>`:void 0)}
         ${d(this.t("drive.firmware"),e.firmware)}
-        ${d(this.t("drive.type"),e.kind??(Re(e)?"M.2":void 0))}
+        ${d(this.t("drive.type"),e.kind??(Ce(e)?"M.2":void 0))}
         ${d(this.t("drive.capacity"),_(e.size_gb,this.hass.locale))}
         ${d(this.t("drive.bay"),e.bay)}
       </dl>
@@ -708,7 +712,7 @@ import{$ as z,$a as zt,A as et,Aa as P,B as ke,Ba as wt,C as tt,D as he,E as st,
           </a>`:p}
     </section>`}entities(e){let t=Object.values(e.entities).filter(n=>this.hass.states[n]),r=e.device_id?this.hass.devices[e.device_id]:void 0,a=r?.name_by_user||r?.name;return i`<section class="card">
       <div class="card-header">
-        <span class="icon-tile">${l(ct)}</span>
+        <span class="icon-tile">${l(pt)}</span>
         <h3>${this.t("drive.entities")}</h3>
       </div>
       ${t.map(n=>{let c=this.hass.states[n].attributes.friendly_name??n;return a&&c.startsWith(`${a} `)&&(c=c.slice(a.length+1)),i`<button class="row" @click=${()=>this.moreInfo(n)}>
@@ -817,24 +821,24 @@ import{$ as z,$a as zt,A as et,Aa as P,B as ke,Ba as wt,C as tt,D as he,E as st,
         flex: 1;
         min-width: 0;
       }
-    `]}};customElements.get("asustor-page-drive")||customElements.define("asustor-page-drive",Ve);var De=class extends f{render(){let s=this.nas.interfaces;return this.history.request(this.hass,s.flatMap(e=>[e.entities.network_download,e.entities.network_upload]),36e5),i`<div class="page">
+    `]}};customElements.get("asustor-page-drive")||customElements.define("asustor-page-drive",Ve);var He=class extends f{render(){let s=this.nas.interfaces;return this.history.request(this.hass,s.flatMap(e=>[e.entities.network_download,e.entities.network_upload]),36e5),i`<div class="page">
       ${s.length?i`<div class="grid ports" style="--grid-min: 420px">${s.map(e=>this.port(e))}</div>`:i`<div class="card empty">${this.t("network.no_ports")}</div>`}
-    </div>`}port(s){let e=s.entities,t=this.hass,r=b(t,e.network_link),a=y(r)?r.state==="on":s.link_up,n=R(t,e.network_download,s.rx_rate,"B/s"),o=R(t,e.network_upload,s.tx_rate,"B/s"),c=b(t,e.network_download)?.attributes.unit_of_measurement??"B/s",u=s.speed_mbps?$t(s.speed_mbps,t.locale):void 0,m=e.network_received||e.network_sent||s.rx_bytes!=null;return i`<section class="card port">
+    </div>`}port(s){let e=s.entities,t=this.hass,r=b(t,e.network_link),a=y(r)?r.state==="on":s.link_up,n=R(t,e.network_download,s.rx_rate,"B/s"),o=R(t,e.network_upload,s.tx_rate,"B/s"),c=b(t,e.network_download)?.attributes.unit_of_measurement??"B/s",u=s.speed_mbps?yt(s.speed_mbps,t.locale):void 0,m=e.network_received||e.network_sent||s.rx_bytes!=null;return i`<section class="card port">
       <div class="card-header">
         <span class="icon-tile" data-level=${a?"ok":"unknown"}>
-          ${l(a===!1?ke:et)}
+          ${l(a===!1?Te:tt)}
         </span>
         <h3>${s.name}</h3>
         ${a==null?p:$(a?"ok":"unknown",a?[this.t("network.connected"),u].filter(Boolean).join(" · "):this.t("network.disconnected"))}
       </div>
-      ${a===!1?i`<div class="no-link">${l(ke)}<span>${this.t("network.no_link")}</span></div>`:this.traffic(s,n,o,c)}
+      ${a===!1?i`<div class="no-link">${l(Te)}<span>${this.t("network.no_link")}</span></div>`:this.traffic(s,n,o,c)}
       <dl class="facts">
         ${d(this.t("network.speed"),u??(e.network_link_speed?v(t,e.network_link_speed):void 0))}
         ${d(this.t("network.ipv4"),s.ipv4?i`<span class="mono">${s.ipv4}</span>`:void 0)}
         ${d(this.t("network.ipv6"),s.ipv6?i`<span class="mono">${s.ipv6}</span>`:void 0)}
         ${d(this.t("network.mac"),s.mac?i`<span class="mono">${s.mac.toUpperCase()}</span>`:void 0)}
-        ${m?i`${d(this.t("network.received"),v(t,e.network_received,s.rx_bytes==null?null:Ce(s.rx_bytes,t.locale)))}
-            ${d(this.t("network.sent"),v(t,e.network_sent,s.tx_bytes==null?null:Ce(s.tx_bytes,t.locale)))}`:p}
+        ${m?i`${d(this.t("network.received"),v(t,e.network_received,s.rx_bytes==null?null:Ee(s.rx_bytes,t.locale)))}
+            ${d(this.t("network.sent"),v(t,e.network_sent,s.tx_bytes==null?null:Ee(s.tx_bytes,t.locale)))}`:p}
       </dl>
       ${m?p:i`<div class="muted small">${this.t("network.totals_hint")}</div>`}
     </section>`}traffic(s,e,t,r){let a=s.entities,n=this.hass;return i`<div class="rates">
@@ -926,17 +930,17 @@ import{$ as z,$a as zt,A as et,Aa as P,B as ke,Ba as wt,C as tt,D as he,E as st,
         margin-top: 4px;
         font-size: 13px;
       }
-    `]}};customElements.get("asustor-page-network")||customElements.define("asustor-page-network",De);var Ht=[["cpu_temperature","hardware.cpu_temperature",ye.cpu_temperature],["system_temperature","hardware.system_temperature",ye.system_temperature],["lan_chip_temperature","hardware.lan_chip_temperature",ye.lan_chip_temperature]],Bt=[["reboot","power.restart","power.restart_hint",rt,"power.confirm_restart"],["shutdown","power.shutdown","power.shutdown_hint",Te,"power.confirm_shutdown"],["sleep","power.sleep","power.sleep_hint",it,"power.confirm_sleep"],["wake","power.wake","power.wake_hint",at,null]],He=class extends f{constructor(){super(...arguments);this.toHomeAssistant=e=>{e.metaKey||e.ctrlKey||e.shiftKey||(e.preventDefault(),T(e.currentTarget.pathname))}}render(){switch(this.sub){case"hardware":return this.hardware(this.nas);case"power":return this.power(this.nas);default:return this.about(this.nas)}}about(e){let t=e.system,r=xe(t.boot_time),a=t.memory_total_mb||e.resources.memory_total_mb,n=e.entities.last_boot;return i`<div class="page">
+    `]}};customElements.get("asustor-page-network")||customElements.define("asustor-page-network",He);var Bt=[["cpu_temperature","hardware.cpu_temperature",we.cpu_temperature],["system_temperature","hardware.system_temperature",we.system_temperature],["lan_chip_temperature","hardware.lan_chip_temperature",we.lan_chip_temperature]],Ut=[["reboot","power.restart","power.restart_hint",nt,"power.confirm_restart"],["shutdown","power.shutdown","power.shutdown_hint",ze,"power.confirm_shutdown"],["sleep","power.sleep","power.sleep_hint",rt,"power.confirm_sleep"],["wake","power.wake","power.wake_hint",it,null]],Be=class extends f{constructor(){super(...arguments);this.toHomeAssistant=e=>{e.metaKey||e.ctrlKey||e.shiftKey||(e.preventDefault(),T(e.currentTarget.pathname))}}render(){switch(this.sub){case"hardware":return this.hardware(this.nas);case"power":return this.power(this.nas);default:return this.about(this.nas)}}about(e){let t=e.system,r=$e(t.boot_time),a=t.memory_total_mb||e.resources.memory_total_mb,n=e.entities.last_boot;return i`<div class="page">
       ${e.snmp_standing_in.length?i`<div class="banner" data-level="warning">
-            ${l(M)}
+            ${l(D)}
             <span>
-              ${this.t("about.snmp_warning",{sections:_t(this.hass,e.snmp_standing_in.map(o=>this.t(`about.section.${o}`)))})}
+              ${this.t("about.snmp_warning",{sections:kt(this.hass,e.snmp_standing_in.map(o=>this.t(`about.section.${o}`)))})}
             </span>
           </div>`:p}
       <div class="two">
         <section class="card">
           <div class="card-header">
-            <span class="icon-tile">${l(ue)}</span>
+            <span class="icon-tile">${l(me)}</span>
             <h3>${this.t("about.title")}</h3>
           </div>
           <dl class="facts">
@@ -946,17 +950,17 @@ import{$ as z,$a as zt,A as et,Aa as P,B as ke,Ba as wt,C as tt,D as he,E as st,
             ${d(this.t("about.hostname"),t.hostname)}
             ${d(this.t("about.cpu"),t.cpu_model)}
             ${d(this.t("about.cores"),e.cores.length?String(e.cores.length):void 0)}
-            ${d(this.t("about.memory"),a?V(a,this.hass.locale):void 0)}
+            ${d(this.t("about.memory"),a?M(a,this.hass.locale):void 0)}
             ${d(this.t("about.bios"),t.bios_version)}
             ${d(this.t("about.adm"),t.adm_version)}
             ${d(this.t("about.last_boot"),t.boot_time?y(b(this.hass,n))?i`<button class="state-link" @click=${()=>this.moreInfo(n)}>
-                      ${Ee(b(this.hass,n).state,this.hass)}
-                    </button>`:Ee(t.boot_time,this.hass):void 0)}
-            ${d(this.t("about.uptime"),r===void 0?void 0:te(r,this.hass.locale))}
+                      ${Ne(b(this.hass,n).state,this.hass)}
+                    </button>`:Ne(t.boot_time,this.hass):void 0)}
+            ${d(this.t("about.uptime"),r===void 0?void 0:se(r,this.hass.locale))}
           </dl>
           <div class="actions">
             <a class="btn" href=${e.configuration_url} target="_blank" rel="noreferrer">
-              ${l(X)}${this.t("panel.open_adm")}
+              ${l(Q)}${this.t("panel.open_adm")}
             </a>
             ${e.device_id&&this.hass.user?.is_admin?i`<a class="btn" href="/config/devices/device/${e.device_id}" @click=${this.toHomeAssistant}>
                   ${this.t("panel.open_device")}
@@ -965,9 +969,9 @@ import{$ as z,$a as zt,A as et,Aa as P,B as ke,Ba as wt,C as tt,D as he,E as st,
         </section>
         <div class="stack">${this.firmware(e)} ${this.sources(e)}</div>
       </div>
-    </div>`}firmware(e){let t=e.entities.firmware,r=b(this.hass,t),a=bt(e),n=e.firmware?.updating||r?.attributes.in_progress===!0,o=e.firmware?.update_progress??r?.attributes.update_percentage,c=n?"busy":a?"info":"ok",u=n?this.t("about.updating",{progress:o==null?"":x(o,this.hass.locale)}):a?this.t("about.update_available",{version:a}):this.t("about.up_to_date");return i`<section class="card">
+    </div>`}firmware(e){let t=e.entities.firmware,r=b(this.hass,t),a=xt(e),n=e.firmware?.updating||r?.attributes.in_progress===!0,o=e.firmware?.update_progress??r?.attributes.update_percentage,c=n?"busy":a?"info":"ok",u=n?this.t("about.updating",{progress:o==null?"":x(o,this.hass.locale)}):a?this.t("about.update_available",{version:a}):this.t("about.up_to_date");return i`<section class="card">
       <div class="card-header">
-        <span class="icon-tile">${l(pt)}</span>
+        <span class="icon-tile">${l(dt)}</span>
         <h3>${this.t("about.update")}</h3>
         ${$(c,u)}
       </div>
@@ -978,12 +982,12 @@ import{$ as z,$a as zt,A as et,Aa as P,B as ke,Ba as wt,C as tt,D as he,E as st,
       <div class="actions">
         ${a&&t&&this.hass.states[t]?i`<button class="btn filled" @click=${()=>this.moreInfo(t)}>${this.t("about.install")}</button>`:p}
         ${e.firmware?.release_url?i`<a class="btn" href=${e.firmware.release_url} target="_blank" rel="noreferrer">
-              ${l(X)}${this.t("about.release_notes")}
+              ${l(Q)}${this.t("about.release_notes")}
             </a>`:p}
       </div>
     </section>`}sources(e){let t=Object.entries(e.sources);return i`<section class="card">
       <div class="card-header">
-        <span class="icon-tile">${l(lt)}</span>
+        <span class="icon-tile">${l(ct)}</span>
         <h3>${this.t("about.sources")}</h3>
       </div>
       <p class="muted hint">${this.t("about.sources_hint")}</p>
@@ -994,7 +998,7 @@ import{$ as z,$a as zt,A as et,Aa as P,B as ke,Ba as wt,C as tt,D as he,E as st,
               >${this.t(`about.source.${a}`)}</span
             >`))}
       </dl>
-    </section>`}hardware(e){let t=Ht.filter(([r])=>e.entities[r]||e.resources[r]!=null);return this.history.request(this.hass,t.map(([r])=>e.entities[r]),864e5),i`<div class="page">
+    </section>`}hardware(e){let t=Bt.filter(([r])=>e.entities[r]||e.resources[r]!=null);return this.history.request(this.hass,t.map(([r])=>e.entities[r]),864e5),i`<div class="page">
       <section class="card">
         <div class="card-header">
           <span class="icon-tile">${l(O)}</span>
@@ -1010,7 +1014,7 @@ import{$ as z,$a as zt,A as et,Aa as P,B as ke,Ba as wt,C as tt,D as he,E as st,
         ${t.map(([a,n,o])=>i`<button class="legend-item" @click=${()=>this.moreInfo(e.entities[a])}>
             <span class="swatch" style="background: ${o}"></span>
             <span class="muted">${this.t(n)}</span>
-            <span class="value num">${$e(this.hass,e.entities[a],e.resources[a])??"—"}</span>
+            <span class="value num">${ye(this.hass,e.entities[a],e.resources[a])??"—"}</span>
           </button>`)}
       </div>
       <asustor-chart
@@ -1023,9 +1027,9 @@ import{$ as z,$a as zt,A as et,Aa as P,B as ke,Ba as wt,C as tt,D as he,E as st,
         .formatValue=${a=>`${I(a,this.hass.locale,{maximumFractionDigits:1})} ${r}`}
         .formatTime=${a=>P(a,this.hass)}
       ></asustor-chart>
-    `}processor(e){let t=ee(this.hass,e.entities.cpu_usage)??e.resources.cpu_usage;return i`<section class="card">
+    `}processor(e){let t=te(this.hass,e.entities.cpu_usage)??e.resources.cpu_usage;return i`<section class="card">
       <div class="card-header">
-        <span class="icon-tile">${l(le)}</span>
+        <span class="icon-tile">${l(ce)}</span>
         <h3>${this.t("hardware.processor")}</h3>
         <button class="state-link big num" @click=${()=>this.moreInfo(e.entities.cpu_usage)}>
           ${v(this.hass,e.entities.cpu_usage,t==null?null:x(t,this.hass.locale))}
@@ -1033,39 +1037,39 @@ import{$ as z,$a as zt,A as et,Aa as P,B as ke,Ba as wt,C as tt,D as he,E as st,
       </div>
       ${e.system.cpu_model?i`<div class="muted small spaced">${e.system.cpu_model}</div>`:p}
       ${e.cores.length?i`<div class="cores">
-            ${e.cores.map(r=>{let a=ee(this.hass,r.entities.cpu_core_usage)??r.usage,n=this.t("hardware.core",{core:r.key});return i`<div class="core">
+            ${e.cores.map(r=>{let a=te(this.hass,r.entities.cpu_core_usage)??r.usage,n=this.t("hardware.core",{core:r.key});return i`<div class="core">
                 <span class="muted">${n}</span>
                 ${A(a,n,"ok")}
                 <span class="num">${x(a,this.hass.locale)}</span>
               </div>`})}
           </div>`:p}
-    </section>`}memory(e){let t=ee(this.hass,e.entities.memory_usage)??e.resources.memory_used_percent,r=e.resources.memory_total_mb,a=e.resources.memory_free_mb,n=o=>V(o,this.hass.locale);return i`<section class="card">
+    </section>`}memory(e){let t=te(this.hass,e.entities.memory_usage)??e.resources.memory_used_percent,r=e.resources.memory_total_mb,a=e.resources.memory_free_mb,n=o=>M(o,this.hass.locale);return i`<section class="card">
       <div class="card-header">
-        <span class="icon-tile">${l(he)}</span>
+        <span class="icon-tile">${l(ue)}</span>
         <h3>${this.t("hardware.memory")}</h3>
       </div>
       <div class="memory">
-        ${ae(t,this.t("hardware.memory"),t==null?"—":x(t,this.hass.locale),G(t))}
+        ${ie(t,this.t("hardware.memory"),t==null?"—":x(t,this.hass.locale),G(t))}
         <div class="muted">
           ${r&&a!=null?this.t("hardware.memory_detail",{used:n(r-a),free:n(a),total:n(r)}):p}
         </div>
       </div>
     </section>`}fans(e){return i`<section class="card">
       <div class="card-header">
-        <span class="icon-tile">${l(_e)}</span>
+        <span class="icon-tile">${l(ke)}</span>
         <h3>${this.t("hardware.fans")}</h3>
       </div>
       <div class="fans">
         ${e.fans.map(t=>i`<button class="fan" @click=${()=>this.moreInfo(t.entities.fan_speed)}>
-            <span class="spin" style="--rpm: ${t.rpm}">${l(_e)}</span>
+            <span class="spin" style="--rpm: ${t.rpm}">${l(ke)}</span>
             <span class="muted">${this.t("hardware.fan",{fan:t.key})}</span>
             <span class="num value">${v(this.hass,t.entities.fan_speed,`${t.rpm} rpm`)}</span>
           </button>`)}
       </div>
-    </section>`}power(e){let t=C(this.hass,e),r=Bt.filter(([a])=>e.entities[a]);return i`<div class="page">
+    </section>`}power(e){let t=C(this.hass,e),r=Ut.filter(([a])=>e.entities[a]);return i`<div class="page">
       <section class="card">
         <div class="card-header">
-          <span class="icon-tile">${l(Te)}</span>
+          <span class="icon-tile">${l(ze)}</span>
           <h3>${this.t("power.title")}</h3>
         </div>
         ${r.map(([a,n,o,c,u])=>{let m=e.entities[a],k=!!this.hass.states[m],N=k&&this.hass.states[m].state!=="unavailable";return i`<div class="power-row">
@@ -1086,17 +1090,17 @@ import{$ as z,$a as zt,A as et,Aa as P,B as ke,Ba as wt,C as tt,D as he,E as st,
           </div>`})}
       </section>
       ${e.ups?this.ups(e):p}
-    </div>`}async press(e,t,r,a){r&&!await this.confirm({title:this.t(r,{name:a}),text:this.t("power.confirm_text"),confirm:this.t(t),danger:!0})||await this.call("button","press",e)&&me(this,this.t("power.sent",{name:a}))}ups(e){let t=e.ups,r=e.entities,a=ee(this.hass,r.ups_battery)??t.battery_charge,n=b(this.hass,r.ups_on_battery),o=y(n)?n.state==="on":t.on_battery;return i`<section class="card">
+    </div>`}async press(e,t,r,a){r&&!await this.confirm({title:this.t(r,{name:a}),text:this.t("power.confirm_text"),confirm:this.t(t),danger:!0})||await this.call("button","press",e)&&ve(this,this.t("power.sent",{name:a}))}ups(e){let t=e.ups,r=e.entities,a=te(this.hass,r.ups_battery)??t.battery_charge,n=b(this.hass,r.ups_on_battery),o=y(n)?n.state==="on":t.on_battery;return i`<section class="card">
       <div class="card-header">
-        <span class="icon-tile">${l(Ge)}</span>
+        <span class="icon-tile">${l(Fe)}</span>
         <h3>${this.t("power.ups")}</h3>
         ${o==null?p:$(o?"warning":"ok",this.t(o?"power.ups_on_battery":"power.ups_on_mains"))}
       </div>
       <div class="memory">
-        ${a==null?p:ae(a,this.t("power.ups_battery"),x(a,this.hass.locale),a<30?"warning":"ok")}
+        ${a==null?p:ie(a,this.t("power.ups_battery"),x(a,this.hass.locale),a<30?"warning":"ok")}
         <dl class="facts">
           ${d(this.t("power.ups_battery"),v(this.hass,r.ups_battery,a==null?null:x(a,this.hass.locale)))}
-          ${d(this.t("power.ups_runtime"),r.ups_runtime?v(this.hass,r.ups_runtime):t.runtime_seconds==null?void 0:te(t.runtime_seconds,this.hass.locale))}
+          ${d(this.t("power.ups_runtime"),r.ups_runtime?v(this.hass,r.ups_runtime):t.runtime_seconds==null?void 0:se(t.runtime_seconds,this.hass.locale))}
           ${d(this.t("power.ups_load"),t.load_percent==null?void 0:x(t.load_percent,this.hass.locale))}
           ${d(this.t("power.ups_status"),t.status)}
           ${d(this.t("drive.model"),[t.manufacturer,t.model].filter(Boolean).join(" ")||void 0)}
@@ -1230,14 +1234,14 @@ import{$ as z,$a as zt,A as et,Aa as P,B as ke,Ba as wt,C as tt,D as he,E as st,
         color: var(--nas-warning);
         border-color: color-mix(in srgb, var(--nas-warning) 50%, transparent);
       }
-    `]}};customElements.get("asustor-page-system")||customElements.define("asustor-page-system",He);var Ut=new Set(["queue","downloading","installing"]),Be=class extends f{static{this.properties={...f.properties,_filter:{state:!0}}}constructor(){super(),this._filter=""}render(){let s=this.nas.apps,e=s.filter(n=>n.update_available).length,t=this._filter.trim().toLowerCase(),r=s.some(n=>n.entities.app&&!this.hass.states[n.entities.app]),a=Z(s).filter(n=>!t||n.name.toLowerCase().includes(t)||n.package.includes(t)).sort((n,o)=>Number(o.update_available)-Number(n.update_available));return i`<div class="page">
+    `]}};customElements.get("asustor-page-system")||customElements.define("asustor-page-system",Be);var Ot=new Set(["queue","downloading","installing"]),Ue=class extends f{static{this.properties={...f.properties,_filter:{state:!0}}}constructor(){super(),this._filter=""}render(){let s=this.nas.apps,e=s.filter(n=>n.update_available).length,t=this._filter.trim().toLowerCase(),r=s.some(n=>n.entities.app&&!this.hass.states[n.entities.app]),a=ee(s).filter(n=>!t||n.name.toLowerCase().includes(t)||n.package.includes(t)).sort((n,o)=>Number(o.update_available)-Number(n.update_available));return i`<div class="page">
       <div class="top">
         <div>
           <div class="count">${this.t("apps.installed",{count:s.length})}</div>
           ${e?i`<div class="muted">${this.t("apps.updates",{count:e})}</div>`:p}
         </div>
         <label class="search">
-          ${l(tt)}
+          ${l(st)}
           <input
             type="search"
             placeholder=${this.t("apps.filter")}
@@ -1247,12 +1251,12 @@ import{$ as z,$a as zt,A as et,Aa as P,B as ke,Ba as wt,C as tt,D as he,E as st,
           />
         </label>
       </div>
-      ${r?i`<p class="hint">${l(pe)}<span>${this.t("apps.control_hint")}</span></p>`:p}
+      ${r?i`<p class="hint">${l(de)}<span>${this.t("apps.control_hint")}</span></p>`:p}
       <section class="card list">
         ${a.length?a.map(n=>this.app(n)):i`<div class="empty">${this.t(s.length?"apps.no_match":"apps.none")}</div>`}
       </section>
-    </div>`}app(s){let e=s.entities,t=b(this.hass,e.app),r=b(this.hass,e.app_update),a=y(t)?t.state==="on":s.enabled,n=Ut.has(s.status??"")||r?.attributes.in_progress===!0,o=s.progress??r?.attributes.update_percentage;return i`<div class="app">
-      <span class="avatar" style="--hue: ${Kt(s.name)}" aria-hidden="true">${Ot(s.name)}</span>
+    </div>`}app(s){let e=s.entities,t=b(this.hass,e.app),r=b(this.hass,e.app_update),a=y(t)?t.state==="on":s.enabled,n=Ot.has(s.status??"")||r?.attributes.in_progress===!0,o=s.progress??r?.attributes.update_percentage;return i`<div class="app">
+      <span class="avatar" style="--hue: ${jt(s.name)}" aria-hidden="true">${Kt(s.name)}</span>
       <div class="main">
         <div class="name">${s.name}</div>
         <div class="muted small ${s.update_available&&s.latest_version?"versions":""}">
@@ -1461,36 +1465,36 @@ import{$ as z,$a as zt,A as et,Aa as P,B as ke,Ba as wt,C as tt,D as he,E as st,
         box-sizing: border-box;
         opacity: 0.8;
       }
-    `]}};function Ot(h){return h.split(/[\s_-]+/).filter(e=>/^[\p{L}\p{N}]/u.test(e)).slice(0,2).map(e=>e[0].toUpperCase()).join("")}function Kt(h){let s=0;for(let e of h)s=(s*31+e.charCodeAt(0))%360;return s}customElements.get("asustor-page-apps")||customElements.define("asustor-page-apps",Be);var Ue=class extends f{render(){let s=Z(this.nas.backups),e=Z(this.nas.sync_connections);return i`<div class="page">
+    `]}};function Kt(h){return h.split(/[\s_-]+/).filter(e=>/^[\p{L}\p{N}]/u.test(e)).slice(0,2).map(e=>e[0].toUpperCase()).join("")}function jt(h){let s=0;for(let e of h)s=(s*31+e.charCodeAt(0))%360;return s}customElements.get("asustor-page-apps")||customElements.define("asustor-page-apps",Ue);var Oe=class extends f{render(){let s=ee(this.nas.backups),e=ee(this.nas.sync_connections);return i`<div class="page">
       <section class="card">
         <div class="card-header">
-          <span class="icon-tile">${l(ne)}</span>
+          <span class="icon-tile">${l(oe)}</span>
           <h3>${this.t("backup.jobs")}</h3>
         </div>
         ${s.length?s.map(t=>this.job(t)):i`<div class="empty">${this.t("backup.none")}</div>`}
       </section>
       <section class="card">
         <div class="card-header">
-          <span class="icon-tile">${l(Ye)}</span>
+          <span class="icon-tile">${l(Je)}</span>
           <h3>${this.t("backup.sync")}</h3>
         </div>
         ${e.length?e.map(t=>this.sync(t)):i`<div class="empty">${this.t("backup.sync_none")}</div>`}
       </section>
-    </div>`}when(s,e){let t=b(this.hass,s),r=y(t)?t.state:e;return r?yt(r,this.hass.locale):void 0}job(s){let e=s.entities,t=gt(s),r=`backup.kind.${s.kind}`,a=this.when(e.backup_last_run,s.last_run),n=this.when(e.backup_next_run,s.next_run);return i`<button class="row item" @click=${()=>this.moreInfo(e.backup_status)}>
-      <span class="avatar">${l(Xe)}</span>
+    </div>`}when(s,e){let t=b(this.hass,s),r=y(t)?t.state:e;return r?wt(r,this.hass.locale):void 0}job(s){let e=s.entities,t=bt(s),r=`backup.kind.${s.kind}`,a=this.when(e.backup_last_run,s.last_run),n=this.when(e.backup_next_run,s.next_run);return i`<button class="row item" @click=${()=>this.moreInfo(e.backup_status)}>
+      <span class="avatar">${l(Qe)}</span>
       <span class="main">
         <span class="name">${s.name}</span>
         <span class="muted small">
-          ${[Ne(r)?this.t(r):s.kind,this.t("format.label_value",{label:this.t("backup.last_run"),value:a??this.t("backup.never")}),n?this.t("format.label_value",{label:this.t("backup.next_run"),value:n}):void 0].filter(Boolean).join(" · ")}
+          ${[Le(r)?this.t(r):s.kind,this.t("format.label_value",{label:this.t("backup.last_run"),value:a??this.t("backup.never")}),n?this.t("format.label_value",{label:this.t("backup.next_run"),value:n}):void 0].filter(Boolean).join(" · ")}
         </span>
       </span>
       ${$(t,v(this.hass,e.backup_status,s.status??S(this.hass,t)))}
-    </button>`}sync(s){let e=s.entities,t=ft(s),r=`backup.service.${s.service}`,a=s.unsynced_files,n=this.when(e.datasync_next_sync,s.next_sync);return i`<button class="row item" @click=${()=>this.moreInfo(e.datasync_status)}>
-      <span class="avatar">${l(We)}</span>
+    </button>`}sync(s){let e=s.entities,t=gt(s),r=`backup.service.${s.service}`,a=s.unsynced_files,n=this.when(e.datasync_next_sync,s.next_sync);return i`<button class="row item" @click=${()=>this.moreInfo(e.datasync_status)}>
+      <span class="avatar">${l(Ye)}</span>
       <span class="main">
         <span class="name">${s.name}</span>
         <span class="muted small">
-          ${[s.service?Ne(r)?this.t(r):s.service:void 0,a?this.t("backup.unsynced",{count:a}):void 0,n?this.t("backup.next_sync",{time:n}):void 0].filter(Boolean).join(" · ")}
+          ${[s.service?Le(r)?this.t(r):s.service:void 0,a?this.t("backup.unsynced",{count:a}):void 0,n?this.t("backup.next_sync",{time:n}):void 0].filter(Boolean).join(" · ")}
         </span>
       </span>
       ${$(t,v(this.hass,e.datasync_status,s.status??S(this.hass,t)))}
@@ -1529,14 +1533,14 @@ import{$ as z,$a as zt,A as et,Aa as P,B as ke,Ba as wt,C as tt,D as he,E as st,
       .small {
         font-size: 13px;
       }
-    `]}};customElements.get("asustor-page-backup")||customElements.define("asustor-page-backup",Ue);var jt=["overview","storage","network","system","apps","backup"],At=["about","hardware","power"],Oe=class extends B{constructor(){super();this.historyVersion=0;this.history=new mt(()=>{this.historyVersion+=1,this.requestUpdate()});this.watched=[];this.language=new kt(this);this.narrow=!1}static{this.properties={hass:{attribute:!1},narrow:{type:Boolean,reflect:!0},route:{attribute:!1},panel:{attribute:!1},_list:{state:!0}}}connectedCallback(){super.connectedCallback(),this.hass&&this.subscribe()}disconnectedCallback(){super.disconnectedCallback();let e=this.unsubscribe;this.unsubscribe=void 0,e?.then(t=>t()).catch(()=>{})}subscribe(){this.unsubscribe||!this.hass||(this.unsubscribe=this.hass.connection.subscribeMessage(e=>{this._list=e.nas.filter(t=>t.panel!==!1)},{type:"asustor/subscribe"}),this.unsubscribe.catch(()=>{this.unsubscribe=void 0,this._list=[]}))}get urlPath(){return this.panel?.url_path??"asustor"}get location(){let e=(this.route?.path??"").split("/").filter(Boolean);return[e[0],e[1]??"overview",e[2]?decodeURIComponent(e[2]):void 0]}get nas(){let[e]=this.location;return this._list?.find(t=>t.entry_id===e)}shouldUpdate(e){if(e.size===1&&e.has("hass")){let t=e.get("hass");return ve(t,this.hass,this.watched)}return!0}willUpdate(e){if(e.has("hass")&&(this.subscribe(),this.history.update(this.hass)),e.has("_list")||e.has("route")){let t=this.nas;this.watched=t?be(t):[];let[r]=this.location,a=this._list?.[0];a&&(!r||!t)&&T(`/${this.urlPath}/${a.entry_id}/overview`,!0)}}nav(e){let t=a=>w(this.hass,a),r=e.apps.filter(a=>a.update_available).length;return[{page:"overview",label:t("nav.overview"),icon:dt},{page:"storage",label:t("nav.storage"),icon:U,children:[{page:"storage",label:t("nav.volumes")},...K(e.disks).map(a=>({page:`storage/${encodeURIComponent(a.key)}`,label:a.bay,level:z(a)}))]},{page:"network",label:t("nav.network"),icon:de},{page:"system",label:t("nav.system"),icon:nt,children:At.map(a=>({page:`system/${a}`,label:t(`nav.${a}`)}))},{page:"apps",label:t("nav.apps"),icon:qe,count:r||void 0},{page:"backup",label:t("nav.backup"),short:t("nav.backup_short"),icon:ne}]}onClick(e){if(e.defaultPrevented||e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;let t=e.composedPath().find(a=>a instanceof HTMLAnchorElement);if(!t||t.target||!t.href)return;let r=new URL(t.href);r.origin!==location.origin||!r.pathname.startsWith(`/${this.urlPath}/`)||(e.preventDefault(),T(r.pathname))}render(){if(!this.language.ready())return p;let e=this._list,t=this.nas,r=w(this.hass,"panel.title");return i`
+    `]}};customElements.get("asustor-page-backup")||customElements.define("asustor-page-backup",Oe);var qt=["overview","storage","network","system","apps","backup"],Dt=["about","hardware","power"],Ke=class extends B{constructor(){super();this.historyVersion=0;this.history=new vt(()=>{this.historyVersion+=1,this.requestUpdate()});this.watched=[];this.language=new Tt(this);this.narrow=!1}static{this.properties={hass:{attribute:!1},narrow:{type:Boolean,reflect:!0},route:{attribute:!1},panel:{attribute:!1},_list:{state:!0}}}connectedCallback(){super.connectedCallback(),this.hass&&this.subscribe()}disconnectedCallback(){super.disconnectedCallback();let e=this.unsubscribe;this.unsubscribe=void 0,e?.then(t=>t()).catch(()=>{})}subscribe(){this.unsubscribe||!this.hass||(this.unsubscribe=this.hass.connection.subscribeMessage(e=>{this._list=e.nas.filter(t=>t.panel!==!1)},{type:"asustor/subscribe"}),this.unsubscribe.catch(()=>{this.unsubscribe=void 0,this._list=[]}))}get urlPath(){return this.panel?.url_path??"asustor"}get location(){let e=(this.route?.path??"").split("/").filter(Boolean);return[e[0],e[1]??"overview",e[2]?decodeURIComponent(e[2]):void 0]}get nas(){let[e]=this.location;return this._list?.find(t=>t.entry_id===e)}shouldUpdate(e){if(e.size===1&&e.has("hass")){let t=e.get("hass");return fe(t,this.hass,this.watched)}return!0}willUpdate(e){if(e.has("hass")&&(this.subscribe(),this.history.update(this.hass)),e.has("_list")||e.has("route")){let t=this.nas;this.watched=t?xe(t):[];let[r]=this.location,a=this._list?.[0];a&&(!r||!t)&&T(`/${this.urlPath}/${a.entry_id}/overview`,!0)}}nav(e){let t=a=>w(this.hass,a),r=e.apps.filter(a=>a.update_available).length;return[{page:"overview",label:t("nav.overview"),icon:ht},{page:"storage",label:t("nav.storage"),icon:U,children:[{page:"storage",label:t("nav.volumes")},...K(e.disks).map(a=>({page:`storage/${encodeURIComponent(a.key)}`,label:a.bay,level:z(a)}))]},{page:"network",label:t("nav.network"),icon:he},{page:"system",label:t("nav.system"),icon:ot,children:Dt.map(a=>({page:`system/${a}`,label:t(`nav.${a}`)}))},{page:"apps",label:t("nav.apps"),icon:Ge,count:r||void 0},{page:"backup",label:t("nav.backup"),short:t("nav.backup_short"),icon:oe}]}onClick(e){if(e.defaultPrevented||e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;let t=e.composedPath().find(a=>a instanceof HTMLAnchorElement);if(!t||t.target||!t.href)return;let r=new URL(t.href);r.origin!==location.origin||!r.pathname.startsWith(`/${this.urlPath}/`)||(e.preventDefault(),T(r.pathname))}render(){if(!this.language.ready())return p;let e=this._list,t=this.nas,r=w(this.hass,"panel.title");return i`
       <header class="toolbar">
         ${this.narrow?i`<button
               class="icon-btn"
               aria-label=${w(this.hass,"panel.menu")}
-              @click=${()=>ut(this)}
+              @click=${()=>mt(this)}
             >
-              ${l(st)}
+              ${l(at)}
             </button>`:p}
         <div class="title">${r}</div>
         ${e&&e.length>1?this.picker(e,t):p}
@@ -1549,7 +1553,7 @@ import{$ as z,$a as zt,A as et,Aa as P,B as ke,Ba as wt,C as tt,D as he,E as st,
               rel="noreferrer"
               title=${w(this.hass,"panel.open_adm")}
             >
-              ${l(X)}
+              ${l(Q)}
               ${this.narrow?p:i`<span>${w(this.hass,"panel.open_adm")}</span>`}
             </a>`:p}
       </header>
@@ -1562,10 +1566,10 @@ import{$ as z,$a as zt,A as et,Aa as P,B as ke,Ba as wt,C as tt,D as he,E as st,
       ${e.map(a=>i`<option value=${a.entry_id} ?selected=${a===t}>
           ${C(this.hass,a)}
         </option>`)}
-    </select>`}status(e){let t=ge(e),r=e.online?S(this.hass,t):w(this.hass,"level.offline");return i`<span class="status" data-level=${e.online?t:"error"} title=${r}>
+    </select>`}status(e){let t=be(e),r=e.online?S(this.hass,t):w(this.hass,"level.offline");return i`<span class="status" data-level=${e.online?t:"error"} title=${r}>
       <span class="dot"></span><span class=${this.narrow?"hidden-text":""}>${r}</span>
     </span>`}body(e,t){if(!e)return i`<div class="message">${w(this.hass,"panel.loading")}</div>`;if(!e.length)return i`<div class="message">
-        ${l(ue)}
+        ${l(me)}
         <p>${w(this.hass,"panel.none")}</p>
         <p class="muted">${w(this.hass,"panel.none_hint")}</p>
       </div>`;if(!t)return i``;let[,r,a]=this.location,n=`/${this.urlPath}/${t.entry_id}`,o=this.nav(t);return i`
@@ -1632,7 +1636,7 @@ import{$ as z,$a as zt,A as et,Aa as P,B as ke,Ba as wt,C as tt,D as he,E as st,
                 ${c.label}
               </a>`)}
           </div>`:p}
-    </nav>`}page(e,t,r,a){let n=jt.includes(r)?r:"overview",o=a;r==="storage"&&a&&(n="drive"),r==="system"&&(o=At.includes(a)?a:"about");let c=Ct(`asustor-page-${n}`);return Et`<${c}
+    </nav>`}page(e,t,r,a){let n=qt.includes(r)?r:"overview",o=a;r==="storage"&&a&&(n="drive"),r==="system"&&(o=Dt.includes(a)?a:"about");let c=Et(`asustor-page-${n}`);return Nt`<${c}
       .hass=${this.hass}
       .nas=${e}
       .history=${this.history}
@@ -1933,7 +1937,7 @@ import{$ as z,$a as zt,A as et,Aa as P,B as ke,Ba as wt,C as tt,D as he,E as st,
       .message asustor-icon {
         color: var(--secondary-text-color);
       }
-    `]}};customElements.get("asustor-panel")||customElements.define("asustor-panel",Oe);
+    `]}};customElements.get("asustor-panel")||customElements.define("asustor-panel",Ke);
 /*! Bundled license information:
 
 lit-html/static.js:

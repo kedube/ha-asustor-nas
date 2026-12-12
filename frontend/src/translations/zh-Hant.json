@@ -47,6 +47,7 @@
   "led.network": "LAN",
   "chassis.label": "硬碟槽",
   "chassis.empty": "未回報任何硬碟",
+  "chassis.vacant": "空",
   "metric.cpu": "CPU",
   "metric.memory": "記憶體",
   "metric.network": "網路",

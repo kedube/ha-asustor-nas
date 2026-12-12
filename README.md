@@ -152,10 +152,11 @@ The integration adds an **Asustor NAS** panel to the sidebar of
 administrators. With more than one NAS, pick one at the top. The panel has
 a page for each part of the NAS:
 
-- **Overview**: the NAS's front with a light for each drive bay, and a box
-  for each expansion unit; the NAS's health; CPU, memory, network and
-  temperature over the last hour; volumes, drives, and what needs your
-  attention.
+- **Overview**: the NAS drawn as its model looks (a tower with its trays, a
+  Flashstor from above, or a rackmount), with a light for each drive, its
+  empty bays, and each expansion unit beside it; the NAS's health; CPU,
+  memory, network and temperature over the last hour; volumes, drives, and
+  what needs your attention.
 - **Storage**: each volume's RAID level, use and sync progress, and a table
   of the drives. Select a drive, in the picture or the table, for its
   health, temperature over the last 24 hours, wear (NVMe drives) and

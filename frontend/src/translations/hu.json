@@ -47,6 +47,7 @@
   "led.network": "LAN",
   "chassis.label": "Meghajtóhelyek",
   "chassis.empty": "Nincs jelentett meghajtó",
+  "chassis.vacant": "Üres",
   "metric.cpu": "CPU",
   "metric.memory": "Memória",
   "metric.network": "Hálózat",

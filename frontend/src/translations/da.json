@@ -47,6 +47,7 @@
   "led.network": "LAN",
   "chassis.label": "Diskpladser",
   "chassis.empty": "Ingen diske rapporteret",
+  "chassis.vacant": "Tom",
   "metric.cpu": "CPU",
   "metric.memory": "Hukommelse",
   "metric.network": "Netværk",

@@ -47,6 +47,7 @@
   "led.network": "LAN",
   "chassis.label": "Locașuri de disc",
   "chassis.empty": "Niciun disc raportat",
+  "chassis.vacant": "Liber",
   "metric.cpu": "CPU",
   "metric.memory": "Memorie",
   "metric.network": "Rețea",

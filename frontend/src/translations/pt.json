@@ -47,6 +47,7 @@
   "led.network": "LAN",
   "chassis.label": "Baías de disco",
   "chassis.empty": "Nenhum disco indicado",
+  "chassis.vacant": "Vazio",
   "metric.cpu": "CPU",
   "metric.memory": "Memória",
   "metric.network": "Rede",

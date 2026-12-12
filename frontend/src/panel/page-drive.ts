@@ -21,7 +21,7 @@ import { badDiskState, diskLevel, entityState, hasValue, isM2, nvmeWarnings, typ
 import { fact, icon, levelBadge, ring } from "../components/parts.ts";
 import "../components/chart.ts";
 import "../components/chassis.ts";
-import { bayViews, chassisLabels, entityText, ledView, temperatureText } from "../views.ts";
+import { bayViews, chassisDisplay, chassisLabels, entityText, ledView, temperatureText } from "../views.ts";
 import { PanelPage } from "./page.ts";
 
 /** Everything about one drive: health, temperature, wear and identity. */
@@ -66,6 +66,8 @@ export class DrivePage extends PanelPage {
           .bays=${bayViews(this.hass, this.nas)}
           .leds=${ledView(this.nas)}
           .labels=${chassisLabels(this.hass)}
+          .model=${this.nas.system.model ?? ""}
+          .display=${chassisDisplay(this.nas)}
           .selected=${disk.key}
           @bay-click=${(event: CustomEvent<{ key: string }>) =>
             this.go(`storage/${encodeURIComponent(event.detail.key)}`)}
