@@ -32,6 +32,20 @@ def test_other_workflows_are_read_only() -> None:
         assert _load(name)["permissions"] == {"contents": "read"}
 
 
+def test_python_jobs_use_home_assistants_library_versions() -> None:
+    """Every Python job installs through the script that applies the constraints.
+
+    A plain "pip install -r requirements_test.txt" takes the newest release of
+    libraries Home Assistant pins, and breaks when one of them changes.
+    """
+    for name, jobs in (("ci.yml", ("lint", "test")), ("release.yml", ("verify",))):
+        workflow = _load(name)
+        for job in jobs:
+            runs = [step.get("run", "") for step in workflow["jobs"][job]["steps"]]
+            assert "scripts/install_test_requirements.sh" in runs
+            assert not any("pip install" in run for run in runs)
+
+
 def test_release_offers_minor_and_major() -> None:
     """The Run workflow form offers the kinds release_version.py knows."""
     workflow = _load("release.yml")

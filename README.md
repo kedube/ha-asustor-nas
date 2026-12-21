@@ -462,9 +462,15 @@ UI with that tag, such as `0.10`.
 ```sh
 uv venv --python 3.14 .venv
 uv pip install --python .venv/bin/python -r requirements_test.txt
+uv pip install --python .venv/bin/python -r requirements_test.txt \
+  -c .venv/lib/python3.14/site-packages/homeassistant/package_constraints.txt
 .venv/bin/pytest
 .venv/bin/ruff check . && .venv/bin/ruff format --check . && .venv/bin/mypy
 ```
+
+The second install applies the library versions Home Assistant pins, which
+the first one gets with Home Assistant itself. CI does the same with
+`scripts/install_test_requirements.sh`.
 
 The panel and card are written in TypeScript with
 [Lit](https://lit.dev) in `frontend/`. Their built files in
