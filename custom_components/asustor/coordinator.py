@@ -58,8 +58,9 @@ class AsustorCoordinator(DataUpdateCoordinator[NasData]):
         )
         self.nas = nas
         self.adm = adm
-        # Device registry id of the NAS, set once its device is registered.
-        self.device_id: str | None = None
+        # Device registry id of the NAS. Setup registers its device before
+        # anything reads this.
+        self.device_id: str
         # Since when SNMP has stood in for ADM, if it does.
         self._fallback_since: datetime | None = None
 

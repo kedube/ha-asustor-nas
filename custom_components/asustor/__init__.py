@@ -188,8 +188,6 @@ def _async_update_nas_device(
     hass: HomeAssistant, coordinator: AsustorCoordinator
 ) -> None:
     """Follow ADM updates in the device's firmware version."""
-    if coordinator.device_id is None:
-        return
     registry = dr.async_get(hass)
     device = registry.async_get(coordinator.device_id)
     version = coordinator.data.system.adm_version
