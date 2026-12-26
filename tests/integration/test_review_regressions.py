@@ -4,6 +4,7 @@ import json
 from typing import Any
 from unittest.mock import MagicMock
 
+import pytest
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.asustor import binary_sensor, sensor
@@ -171,9 +172,12 @@ async def test_swapped_drive_updates_its_device(hass: HomeAssistant) -> None:
 
 
 async def test_drive_device_links_to_the_nas_by_registry_id(
-    hass: HomeAssistant,
+    hass: HomeAssistant, caplog: pytest.LogCaptureFixture
 ) -> None:
-    """DeviceInfo 'via_device' is deprecated (removed in 2027.8)."""
+    """DeviceInfo 'via_device' and dict-style writes are deprecated.
+
+    They are removed in 2027.8 and 2027.12.
+    """
     from custom_components.asustor.aioasustor import Disk
     from custom_components.asustor.sensor import DISK_SENSORS, AsustorDiskSensor
 
@@ -188,5 +192,8 @@ async def test_drive_device_links_to_the_nas_by_registry_id(
     entity = AsustorDiskSensor(coordinator, DISK_SENSORS[0], "m_2_1")
     info = entity.device_info
     assert info is not None
-    assert "via_device" not in info
-    assert info["via_device_id"] == "nas-device-id"
+    assert "DeviceInfo" not in caplog.text
+    # A dict up to Home Assistant 2026.10, a dataclass since.
+    fields = info if isinstance(info, dict) else info.as_dict()
+    assert "via_device" not in fields
+    assert fields["via_device_id"] == "nas-device-id"

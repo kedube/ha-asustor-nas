@@ -151,9 +151,8 @@ class AsustorDiskEntity(AsustorItemEntity[Disk]):
             name=f"{coordinator.config_entry.title} {disk.bay}",
             serial_number=disk.serial,
             sw_version=disk.firmware,
+            via_device_id=coordinator.device_id,
         )
-        if coordinator.device_id is not None:
-            self._attr_device_info["via_device_id"] = coordinator.device_id
 
 
 @callback
