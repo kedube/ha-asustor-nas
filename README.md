@@ -1,6 +1,6 @@
 # Asustor NAS for Home Assistant
 
-[![HACS Custom](https://img.shields.io/badge/HACS-Custom-41BDF5.svg)](https://hacs.xyz)
+[![HACS Default](https://img.shields.io/badge/HACS-Default-41BDF5.svg)](https://hacs.xyz)
 [![GitHub release](https://img.shields.io/github/v/release/kedube/ha-asustor-nas)](https://github.com/kedube/ha-asustor-nas/releases)
 [![CI](https://github.com/kedube/ha-asustor-nas/actions/workflows/ci.yml/badge.svg)](https://github.com/kedube/ha-asustor-nas/actions/workflows/ci.yml)
 ![Home Assistant 2026.10+](https://img.shields.io/badge/Home%20Assistant-2026.10%2B-41BDF5.svg)
@@ -262,28 +262,13 @@ translation has all of English's strings, with the same placeholders.
 ### HACS (recommended)
 
 1. In Home Assistant, open **HACS**.
-2. Search for **Asustor NAS**, open it and select **Download**. If HACS
-   doesn't find it, add it as a [custom repository](#hacs-custom-repository)
-   first.
+2. Search for **Asustor NAS**, open it and select **Download**.
 3. Restart Home Assistant.
 4. [Add the integration](#setup).
 
-Or use this button to open Asustor NAS in HACS on your Home Assistant. If
-HACS doesn't know it yet, it offers to add it for you:
+Or use this button to open Asustor NAS in HACS on your Home Assistant:
 
 [![Open your Home Assistant instance and open this repository inside HACS.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=kedube&repository=ha-asustor-nas&category=integration)
-
-### HACS custom repository
-
-Until Asustor NAS is in the HACS default list, HACS finds it only after you
-add this repository:
-
-1. In HACS, open the menu (⋮) in the top right corner and choose **Custom
-   repositories**.
-2. Enter `https://github.com/kedube/ha-asustor-nas` as the repository, choose
-   **Integration** as the type, and select **Add**.
-3. Close the dialog, then search for **Asustor NAS** and download it as
-   above.
 
 ### Manual
 
