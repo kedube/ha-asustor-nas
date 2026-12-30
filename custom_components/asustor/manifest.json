@@ -28,7 +28,7 @@
   "requirements": [
     "pysnmp>=7.1.27"
   ],
-  "version": "0.07",
+  "version": "0.08",
   "zeroconf": [
     "_ASUSTOR_ADM._tcp.local."
   ]
