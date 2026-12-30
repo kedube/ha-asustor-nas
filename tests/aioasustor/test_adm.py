@@ -1032,6 +1032,39 @@ async def test_power_action_refused_while_busy(
     assert not calls(mocker, "admin.cgi", "shutdown")
 
 
+@pytest.mark.parametrize(
+    ("method", "cgi", "act"),
+    [
+        ("async_reboot", "admin.cgi", "restart"),
+        ("async_shutdown", "admin.cgi", "shutdown"),
+        ("async_sleep", "admin.cgi", "suspend"),
+        ("async_update_firmware", "firmwareupdate.cgi", "update_via_liveupdate"),
+    ],
+)
+async def test_actions_on_adm_without_the_busy_check(
+    mocker: AiohttpClientMocker,
+    session: aiohttp.ClientSession,
+    method: str,
+    cgi: str,
+    act: str,
+) -> None:
+    """ADM 4.0 has no get-nonstop, and its own interface does not ask."""
+    unknown = reply(side_effect=answer({"success": False, "error_code": 5301}))
+    register_adm(mocker, {("post", "admin.cgi", "act=get-nonstop"): unknown})
+    await getattr(make_client(session), method)()
+    assert len(calls(mocker, cgi, act)) == 1
+
+
+async def test_power_action_refused_when_the_busy_check_fails(
+    mocker: AiohttpClientMocker, session: aiohttp.ClientSession
+) -> None:
+    failed = reply(side_effect=answer({"success": False, "error_code": 5302}))
+    register_adm(mocker, {("post", "admin.cgi", "act=get-nonstop"): failed})
+    with pytest.raises(AsustorResponseError):
+        await make_client(session).async_shutdown()
+    assert not calls(mocker, "admin.cgi", "shutdown")
+
+
 @pytest.mark.parametrize(("enabled", "act"), [(True, "enable"), (False, "disable")])
 async def test_set_app_enabled(
     mocker: AiohttpClientMocker,
