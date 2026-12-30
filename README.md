@@ -135,7 +135,9 @@ gets the DataSync entities.
 
 Home Assistant does not restart, shut down, sleep or update ADM while the
 NAS runs a volume task that must not be interrupted, such as a RAID rebuild;
-it tells you what the NAS is busy with instead.
+it tells you what the NAS is busy with instead. Older ADM, such as 4.0,
+cannot report this, so there these actions always go ahead, as they do in
+ADM itself. Check Storage Manager first.
 
 If ADM stops answering and SNMP is on, the system, drive, volume, network
 and UPS readings keep updating over SNMP. Apps, backup jobs, updates and

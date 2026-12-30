@@ -94,6 +94,7 @@ FIRMWARE_RETRY_INTERVAL = 1800.0
 
 ERROR_SESSION_EXPIRED = 5000
 ERROR_SESSION_KICKED = 5053
+ERROR_UNKNOWN_ACTION = 5301  # this ADM version does not have the "act"
 ERROR_TWO_STEP_REQUIRED = 5034
 ERROR_TWO_STEP_WRONG = 6200
 # Outside login, these mean "this account may not do that".
@@ -822,8 +823,18 @@ class AsustorAdmClient:
     # --------------------------------------------------------------- actions
 
     async def _ensure_idle(self) -> None:
-        """Refuse to interrupt a volume operation, as ADM's own UI does."""
-        payload = await self._call("admin.cgi", "get-nonstop")
+        """Refuse to interrupt a volume operation, as ADM's own UI does.
+
+        Older ADM, such as 4.0, cannot tell: its UI restarts and shuts down
+        without asking, so this lets the action through there.
+        """
+        try:
+            payload = await self._call("admin.cgi", "get-nonstop")
+        except AsustorResponseError as err:
+            if err.code != ERROR_UNKNOWN_ACTION:
+                raise
+            _LOGGER.debug("This ADM cannot tell whether it is busy: %s", err)
+            return
         task = as_str(payload.get("nonstop"))
         if task is not None and task.lower() != "none":
             raise AsustorBusyError(f"The NAS is busy ({task})", task)
